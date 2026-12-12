@@ -17,8 +17,8 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
 
 | Slice | Plan File | Scope & Verification Targets | Status |
 | :---: | :--- | :--- | :---: |
-| **1** | [slice-01-19v-ovp.md](slice-01-19v-ovp.md) | **Core pipeline + Priority 1 (`19V_RAIL` OVP):** `models/` (`TL431`, `IRF4905`/`IRF9540N`, `BC557`, `MM1Z12`, `SMBJ20A`) $\to$ `u01`, `u02`, partial `u03`/`u04` $\to$ `int01_19v_ovp` (`FLT-01`, `FLT-02`, `FLT-07`, 3-step WCCA) $\to$ `scripts/` $\to$ `results/` | Ready |
-| **2** | `slice-02-adc-estop-clamps.md` *(planned)* | **Priority 2 (`int02_adc_estop_clamps`):** `BAT54S` (`u04`) + `adc_pin_esd.inc` $\to$ `int02` (`FLT-03`, `FLT-04`, `FLT-09`, `ADC_V19` cross-check) | Planned |
+| **1** | [slice-01-19v-ovp.md](slice-01-19v-ovp.md) | **Core pipeline + Priority 1 (`19V_RAIL` OVP):** `models/` (`TL431`, `IRF4905`/`IRF9540N`, `BC557`, `MM1Z12`, `SMBJ20A`) $\to$ `u01`, `u02`, partial `u03`/`u04` $\to$ `int01_19v_ovp` (`FLT-01`, `FLT-02`, `FLT-07`, 3-step WCCA) $\to$ `scripts/` $\to$ `results/` | Done |
+| **2** | [slice-02-adc-estop-clamps.md](slice-02-adc-estop-clamps.md) | **Priority 2 (`int02_adc_estop_clamps`):** `BAT54S` (`u04`) + `adc_pin_esd.inc` $\to$ `int02` (`FLT-03`, `FLT-04`, `FLT-09`, `ADC_V19` cross-check) | Done |
 | **3** | `slice-03-relay-drivers.md` *(planned)* | **Priority 3 (`int03_relay_drivers`):** `PN2222A`, `2N7002` (`u03`), `1.5KE15A`, `SMBJ6.0A` (`u04`) $\to$ `int03` (`FLT-06a`, `FLT-07` `F403`) | Planned |
 | **4** | `slice-04-3v3-ldo-crowbar.md` *(planned)* | **Priority 4 (`int04_3v3_ldo_crowbar`):** `AMS1117-3.3` (`u05`), `1N4730A` (`u04`) $\to$ `int04` (ESR stability + `FLT-05` crowbar vs. `F501` PTC) | Planned |
 | **5** | `slice-05-48v-hotplug-tvs.md` *(planned)* | **Priority 5 (`int05_48v_hotplug_tvs`):** `SMCJ58A` (`u04`) $\to$ `int05` (`FLT-08a/b` hot-plug & `J107–J110` arm load-dump + `R111` audit) | Planned |

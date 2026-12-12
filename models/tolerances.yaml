@@ -310,3 +310,108 @@ parts:
       ipp_max_a: 18.6
       ppp_10_1000_w: 600.0
       tj_max_c: 150.0
+
+  # --- Slice 2 Telemetry, Clamps & Sensing (CIR-INT02) ---
+  BAT54S_D104:
+    family: diode_zener_tvs
+    package: SOT-23
+    nominal: 0.27
+    unit: V
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+    ratings:
+      vr_max_v: 30.0
+      if_max_a: 0.200
+      pd_w: 0.250
+      tj_max_c: 150.0
+
+  R109_200K_1PCT:
+    family: resistor_chip
+    package: R_0805_2012Metric
+    nominal: 200000.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.01, pos: 0.01, type: random}
+      temp_tt_ppm_per_c: 100.0
+      temp_type: random
+      aging_ta: {neg: 0.005, pos: 0.005, type: random}
+      other_to: {neg: 0.002, pos: 0.002, type: random}
+    ratings:
+      power_w: 0.125
+      voltage_v: 150.0
+
+  R111_22K_1206:
+    family: resistor_chip
+    package: R_1206_3216Metric
+    nominal: 22000.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+      temp_tt_ppm_per_c: 200.0
+      temp_type: random
+    ratings:
+      power_w: 0.250
+      voltage_v: 200.0
+
+  R204_33K_5PCT:
+    family: resistor_chip
+    package: R_0805_2012Metric
+    nominal: 33000.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+      temp_tt_ppm_per_c: 200.0
+      temp_type: random
+      aging_ta: {neg: 0.01, pos: 0.01, type: random}
+      other_to: {neg: 0.002, pos: 0.002, type: random}
+    ratings:
+      power_w: 0.125
+      voltage_v: 150.0
+
+  R307_100K_1PCT:
+    family: resistor_chip
+    package: R_0805_2012Metric
+    nominal: 100000.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.01, pos: 0.01, type: random}
+      temp_tt_ppm_per_c: 100.0
+      temp_type: random
+      aging_ta: {neg: 0.005, pos: 0.005, type: random}
+      other_to: {neg: 0.002, pos: 0.002, type: random}
+    ratings:
+      power_w: 0.125
+      voltage_v: 150.0
+
+  R308_12K_1PCT:
+    family: resistor_chip
+    package: R_0805_2012Metric
+    nominal: 12000.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.01, pos: 0.01, type: random}
+      temp_tt_ppm_per_c: 100.0
+      temp_type: random
+      aging_ta: {neg: 0.005, pos: 0.005, type: random}
+      other_to: {neg: 0.002, pos: 0.002, type: random}
+    ratings:
+      power_w: 0.125
+      voltage_v: 150.0
+
+  NTC_10K_B3950:
+    family: resistor_chip
+    package: MF52_Radial
+    nominal: 10000.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+    ratings:
+      power_w: 0.100
+      voltage_v: 50.0
