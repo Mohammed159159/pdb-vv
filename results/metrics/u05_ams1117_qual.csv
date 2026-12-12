@@ -1,0 +1,13 @@
+metric,value,limit,status
+vout_nom_25C_V,3.299031,"[3.25, 3.35]",PASS
+vout_vin45_25C_V,3.299031,"[3.250, 3.350]",PASS
+vout_vin55_25C_V,3.299031,"[3.250, 3.350]",PASS
+vout_5mA_25C_V,3.299072,"[3.250, 3.350]",PASS
+vout_800mA_25C_V,3.298965,"[3.250, 3.350]",PASS
+v_dropout_800mA_V,1.148942,<= 1.3,PASS
+i_reverse_3V6_A,1.090909e-04,<= 0.001,PASS
+wrapper_shift_V,0.033000,0.033 +/- 0.003,PASS
+pm_esr_0p01_deg,7.94,< 45 (ceramic instability demo),PASS
+pm_esr_band_min_deg,52.09,>= 45.0 (0.1-5.0 Ohm),PASS
+vout_nom_0C_V,3.299026,"[3.250, 3.350]",PASS
+vout_nom_85C_V,3.299045,"[3.250, 3.350]",PASS

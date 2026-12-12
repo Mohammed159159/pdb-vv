@@ -1,0 +1,50 @@
+# CIR-INT04: 3.3V LDO Stability & 5V Crowbar Test Configuration
+target: int04_3v3_ldo_crowbar
+scope: integration
+subckt_name: INT04_3V3_LDO_CROWBAR
+
+ports:
+  - V5_RAIL
+  - V3V3_OUT
+  - V_LDO_OUT
+  - GPIO_PULLUPS
+  - GNDA
+
+esr_caps:
+  C503: "0.5"
+
+fuse_resistances:
+  F501: "350m"
+
+device_rewrites:
+  U501:
+    num_nodes: 3
+    pin_order: [0, 1, 2] # KiCad 1=GND, 2=VO, 3=VI -> AMS1117_TOL GND,VO,VI
+    wrapper: AMS1117_TOL
+    prefix: X
+    params:
+      vout_err: "0"
+      ac_inj: "0"
+  D501:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad 1=K, 2=A -> ZENER_1N4730A_TOL A,K
+    wrapper: ZENER_1N4730A_TOL
+    prefix: X
+    params:
+      vz_err: "0"
+      open_fault: "0"
+  LED501:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad 1=K, 2=A -> LED_GREEN A,K
+    wrapper: LED_GREEN
+    prefix: D
+
+analytical:
+  v3v3_nom_100ma: 3.265
+  i_d501_nom_ua_max: 100.0
+  p_u501_500ma: 0.850
+  i_led501_nom_ma: 1.30
+  fz_esr_0p5_hz: 14468.6
+  pm_band_min_deg: 45.0
+  gm_band_min_db: 6.0
+  i_gpio_pullup_max_ma: 5.0

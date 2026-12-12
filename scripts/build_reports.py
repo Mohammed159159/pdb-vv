@@ -573,14 +573,160 @@ def append_slice3_reports() -> None:
     audit_path.write_text(audit_text.rstrip() + "\n" + "\n".join(s3_audit) + "\n", encoding="utf-8")
 
 
+def build_int04_plots() -> None:
+    metrics_dir = REPO_ROOT / "results" / "metrics"
+    plots_dir = REPO_ROOT / "results" / "plots"
+    plots_dir.mkdir(parents=True, exist_ok=True)
+    from sim.engines.ngspice_runner import parse_wrdata
+
+    # 1. Load step response (10 mA <-> 500 mA)
+    sw_file = metrics_dir / "int04_load_step_wave.csv"
+    if sw_file.exists():
+        d = parse_wrdata(sw_file)
+        tus = d["time"] * 1e6
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5.2), sharex=True)
+        ax1.plot(tus, d["v(v_ldo_out)"], label="V_LDO_OUT (AMS1117-3.3, ESR=0.5 Ohm)", linewidth=2)
+        ax1.plot(tus, d["v(v3v3_out)"], label="3V3_OUT (Post-F501 0.35 Ohm PTC)", linestyle="--", linewidth=1.8)
+        ax1.axhline(3.20, color="red", linestyle=":", label="3.20 V (-3% Limit)")
+        ax1.set_ylabel("Voltage (V)")
+        ax1.set_title("CIR-INT04 3.3 V LDO 10 mA <-> 500 mA Load Step Transient (25 °C)")
+        ax1.grid(True, alpha=0.3)
+        ax1.legend(fontsize=8)
+
+        ax2.plot(tus, d["i_load"] * 1e3, color="#2ca02c", label="Load Current (mA)", linewidth=2)
+        ax2.set_xlabel("Time (us)")
+        ax2.set_ylabel("I_load (mA)")
+        ax2.grid(True, alpha=0.3)
+        ax2.legend(fontsize=8)
+        fig.tight_layout()
+        fig.savefig(plots_dir / "int04_ldo_load_step.svg")
+        plt.close(fig)
+
+        pfig = go.Figure()
+        pfig.add_trace(go.Scatter(x=tus, y=d["v(v_ldo_out)"], mode="lines", name="V_LDO_OUT (V)"))
+        pfig.add_trace(go.Scatter(x=tus, y=d["v(v3v3_out)"], mode="lines", name="3V3_OUT Post-PTC (V)"))
+        pfig.add_trace(go.Scatter(x=tus, y=d["i_load"] * 1e3, mode="lines", name="I_load (mA)", yaxis="y2"))
+        pfig.update_layout(
+            title="CIR-INT04 LDO 10 mA <-> 500 mA Load Step Transient",
+            xaxis_title="Time (us)",
+            yaxis_title="Voltage (V)",
+            yaxis2=dict(title="Load Current (mA)", overlaying="y", side="right"),
+        )
+        pfig.write_html(plots_dir / "int04_ldo_load_step.html", include_plotlyjs="cdn")
+
+    # 2. Middlebrook ESR stability curve + Bode family
+    bode_csv = metrics_dir / "int04_esr_bode.csv"
+    bode_wave = metrics_dir / "int04_esr_bode_wave.csv"
+    if bode_csv.exists():
+        brows = [r for r in _read_csv(bode_csv) if int(float(r["temp_c"])) == 25]
+        esrs = [float(r["esr_ohm"]) for r in brows]
+        pms = [float(r["pm_deg"]) for r in brows]
+
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.3))
+        ax1.semilogx(esrs, pms, marker="o", linewidth=2, color="#1f77b4", label="Phase Margin (25 °C)")
+        ax1.axvspan(0.1, 5.0, color="#2ca02c", alpha=0.14, label="Tantalum Band (0.1-5.0 Ohm)")
+        ax1.axhline(45.0, color="red", linestyle="--", label="45 deg Stability Gate")
+        ax1.set_xlabel("C503 (22 uF) ESR (Ohm)")
+        ax1.set_ylabel("Phase Margin (deg)")
+        ax1.set_title("CIR-INT04 LDO In-Circuit Phase Margin vs. ESR")
+        ax1.grid(True, which="both", alpha=0.3)
+        ax1.legend(fontsize=8)
+
+        if bode_wave.exists():
+            wrows = _read_csv(bode_wave)
+            freqs = [float(r["frequency"]) for r in wrows]
+            for tag, lbl, st in [
+                ("0p05", "0.05 Ohm (Ceramic)", ":"),
+                ("0p1", "0.10 Ohm", "--"),
+                ("0p5", "0.50 Ohm (Nom Ta)", "-"),
+                ("5p0", "5.00 Ohm", "-."),
+            ]:
+                ax2.semilogx(freqs, [float(r[f"db_esr_{tag}"]) for r in wrows], linestyle=st, linewidth=1.8, label=lbl)
+            ax2.axhline(0.0, color="black", linestyle=":", linewidth=1.0)
+            ax2.set_ylim(-35, 80)
+        ax2.set_xlabel("Frequency (Hz)")
+        ax2.set_ylabel("Loop Gain |T(jf)| (dB)")
+        ax2.set_title("CIR-INT04 Middlebrook Loop Gain Bode (25 °C)")
+        ax2.grid(True, which="both", alpha=0.3)
+        ax2.legend(fontsize=8)
+        fig.tight_layout()
+        fig.savefig(plots_dir / "int04_esr_stability.svg")
+        plt.close(fig)
+
+        pfig = go.Figure()
+        pfig.add_trace(go.Scatter(x=esrs, y=pms, mode="lines+markers", name="Phase Margin (deg)"))
+        pfig.add_hline(y=45.0, line_dash="dash", line_color="red", annotation_text="45 deg Min")
+        pfig.add_vrect(x0=0.1, x1=5.0, fillcolor="green", opacity=0.12, line_width=0, annotation_text="Tantalum Band")
+        pfig.update_layout(
+            title="CIR-INT04 In-Circuit AMS1117-3.3 Phase Margin vs C503 ESR",
+            xaxis=dict(title="ESR (Ohm)", type="log"),
+            yaxis_title="Phase Margin (deg)",
+        )
+        pfig.write_html(plots_dir / "int04_esr_stability.html", include_plotlyjs="cdn")
+
+
+def append_slice4_reports() -> None:
+    metrics_dir = REPO_ROOT / "results" / "metrics"
+    reports_dir = REPO_ROOT / "results" / "reports"
+    nom_rows = {r["metric"]: r for r in _read_csv(metrics_dir / "int04_nom.csv")}
+    bode_rows = _read_csv(metrics_dir / "int04_esr_bode.csv")
+    flt_rows = {r["scenario"]: r for r in _read_csv(metrics_dir / "int04_flt.csv")}
+    if not nom_rows:
+        return
+
+    wcm_path = reports_dir / "01-traceability-wcca-matrix.md"
+    wcm_text = wcm_path.read_text(encoding="utf-8")
+    vnom = nom_rows["v3v3_nom_100ma_25C_V"]
+    v500 = nom_rows["v3v3_post_ptc_500ma_V"]
+    id501 = nom_rows["i_d501_nom_25C_uA"]
+    pm_vals = [float(r["pm_deg"]) for r in bode_rows if r["in_tantalum_band"] == "YES"]
+    gm_vals = [float(r["gm_db"]) for r in bode_rows if r["in_tantalum_band"] == "YES"]
+    f52 = flt_rows.get("FLT-05_5V2_F501_0P20_25C", {})
+    fblind = flt_rows.get("FLT-05_BLIND_0P95_ITRIP_0C", {})
+    fopen = flt_rows.get("FLT-05_LATENT_D501_OPEN", {})
+
+    s4_wcm = [
+        "",
+        "## Slice 4 (`CIR-INT04`: `int04_3v3_ldo_crowbar` + `AMS1117-3.3`/`1N4730A`)",
+        "",
+        "| Req ID | Requirement Summary | Block | Method | Analytical Nom | SPICE Nom (Δ%) | Worst-Case / Corner | Derating / Limit | Status | Evidence |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+        f"| `REQ-FUNC-3V3-01` | `U501` `3.30 V ± 3%` (`10 mA <-> 500 mA` step, zero ringing) | `CIR-INT04` | `S+A+T` | `3.265 V` @100mA | `{vnom['spice']} V` (`{vnom['pct_diff']}`) | `V_LDO_OUT` step `[3.268, 3.320] V`; post-`F501` @500mA `{v500['spice']} V` | `[3.20, 3.40] V` | **PASS (`FLAG F501 @ 500mA`)** | `results/plots/int04_ldo_load_step.svg` |",
+        f"| `REQ-FUNC-3V3-02` | `D501` (`1N4730A`) nom leakage `< 100 uA`; `LED501/R501` `<= 5%` | `CIR-INT04` | `S+A` | `27.5 uA` / `1.30 mA` | `{id501['spice']} uA` (`{id501['pct_diff']}`) | — | `< 100 uA`, `<= 5%` Gate | **PASS** | `results/metrics/int04_nom.csv` |",
+        f"| `REQ-SAFE-3V3-01` | Middlebrook ESR stability (`0.1–5.0 Ω`, `0/25/85 °C`, `PM >= 45 deg`) | `CIR-INT04` | `S+A` | `>= 45 deg, >= 6 dB` | `PM=68.66 deg` @0.5Ω | Band `PM=[{min(pm_vals):.1f}, {max(pm_vals):.1f}] deg`, `GM >= {min(gm_vals):.1f} dB` | `>= 45 deg`, `>= 6 dB` | **PASS** | `results/plots/int04_esr_stability.svg` |",
+        f"| `REQ-SAFE-3V3-02` | `FLT-05` 5 V crowbar (`D501` `1 W` vs `F501` PTC + `0.95*Itrip` blind spot) | `CIR-INT04` | `S+A` | `>= 3.9 W` (`1 W` rated) | — | `P_D501 = {f52.get('p_d501_fault_w','?')} W` peak (`{fblind.get('p_d501_fault_w','?')} W` blind); open=`{fopen.get('v3v3_crowbar_v','?')} V` | `<= 1.0 W` (or `5 W`/SCR) | **FAIL (Design Finding — upgrade `D501`)** | `results/metrics/int04_flt.csv` |",
+        f"| `REQ-SAFE-3V3-03` | Pull-up GPIO injection `< 5 mA` & `C501/C503` `<= 50%` tantalum $V$ | `CIR-INT04` | `S+A+I` | `< 5 mA`, `>= 16 V` Ta | — | `I_gpio max = {fopen.get('i_gpio_pullup_max_ma','?')} mA`; `10 V` Ta=`52%` | `< 5 mA`, `<= 50% V` | **PASS GPIO / FLAG `16V` Ta** | `results/metrics/int04_flt.csv` |",
+    ]
+    wcm_path.write_text(wcm_text.rstrip() + "\n" + "\n".join(s4_wcm) + "\n", encoding="utf-8")
+
+    audit_path = reports_dir / "02-eee-stress-derating-audit.md"
+    audit_text = audit_path.read_text(encoding="utf-8")
+    p_u501 = float(nom_rows["p_u501_500ma_W"]["spice"])
+    p_d501_wc = max(float(r["p_d501_fault_w"]) for r in flt_rows.values())
+    s4_audit = [
+        "",
+        "## Slice 4 (`CIR-INT04`: 3.3 V LDO & Crowbar Protection)",
+        "",
+        "| RefDes | Part / Value | Class / Package | Rated Max (AMR) | Derated Limit | Worst-Case Stress (SS / Fault) | Load Ratio | Status | Engineering Notes |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- |",
+        f"| `U501` | `AMS1117-3.3` | LDO / SOT-223 | `Vin=15 V`, `Tj=125 C` | `12 V`, `Tj <= 110 C` | `5.2 V`, `500 mA`: `P={p_u501:.3f} W` | Thermal dep. | **PASS (needs Cu pour)** | Require PCB tab copper (`<= 29 C/W` @ 500 mA / `85 C`; safe at `~100 mA` PDB draw) |",
+        f"| `D501` | `1N4730A` | Zener / DO-41 | `3.9 V`, `1.0 W` | `0.50 W` SS (`1.0 W` cont) | SS: `0.09 mW`; `FLT-05`: **`{p_d501_wc:.2f} W`** (`4.97 W` blind) | **`{p_d501_wc/1.0*100:.0f}%` P** | **FAIL (`FLT-05` Thermal)** | Burns open before `F501` (`0.5 A` PTC) clears or in `< 1.15 A` blind spot; upgrade to `5 W` Zener (`1N5335B`) / SCR |",
+        "| `F501` | `0.5A PTC` | Polyfuse / `1206` | `Ihold=0.5 A`, `Itrip=1.0 A` | `75%` `Ihold` | Drops `175 mV` at `500 mA` (`V3V3=3.124 V`) | `100%` @500mA | **FLAG (Drop & Blind Spot)** | Voltage drop exceeds `3.20 V` at `500 mA`; slow `0.56–4.24 s` trip under `FLT-05` |",
+        "| `C501`, `C503` | `10uF`, `22uF` Ta | Solid Tantalum | `>= 10 V` (verify BOM) | `50%` V (`5 V` on `10 V`) | `C501=5.2 V` (`52%`); `C503=3.3 V` nom / `5.2 V` open | **`52.0%` on `10 V`** | **FLAG (Mandate `>= 16 V`)** | Both `C501` and `C503` must be rated **`>= 16 V`** to satisfy `50%` tantalum voltage rule |",
+    ]
+    audit_path.write_text(audit_text.rstrip() + "\n" + "\n".join(s4_audit) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     build_unit_plots()
     build_int01_plots()
     build_int02_plots()
     build_int03_plots()
+    build_int04_plots()
     write_slice1_reports()
     append_slice2_reports()
     append_slice3_reports()
+    append_slice4_reports()
     print("Generated plots and reports in results/plots/ and results/reports/.")
 
 

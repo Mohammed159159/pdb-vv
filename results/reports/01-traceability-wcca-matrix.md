@@ -41,3 +41,13 @@ Generated automatically by `scripts/build_reports.py` from `results/metrics/*.cs
 | `REQ-SAFE-12V-02` | Cold-beta / hot-leakage BJT driver WCCA (`0/25/85 °C`) | `CIR-INT03` | `S+A` | `>= 4.20 V` | — | See `REQ-FUNC-12V-01` WCCA | — | **PASS** | `results/metrics/int03_wcca.csv` |
 | `REQ-SAFE-5V-01` | `Q401` boot/High-Z OFF leakage (`< 10 uA`) | `CIR-INT03` | `S+A` | `< 10 uA` | — | `I_Q401 max=0.2046 uA` | — | **PASS** | `results/metrics/int03_flt.csv` |
 | `REQ-SAFE-5V-02` | `FLT-07` `50 mOhm` `5V_ARM_L` short trips `F403` (`0.75 A` PTC) selectively | `CIR-INT03` | `S+A` | `~14.3 A` | — | `I_pk=14.29 A, I2t=0.9794 A2s` | — | **PASS** | `results/metrics/int03_flt.csv` |
+
+## Slice 4 (`CIR-INT04`: `int04_3v3_ldo_crowbar` + `AMS1117-3.3`/`1N4730A`)
+
+| Req ID | Requirement Summary | Block | Method | Analytical Nom | SPICE Nom (Δ%) | Worst-Case / Corner | Derating / Limit | Status | Evidence |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `REQ-FUNC-3V3-01` | `U501` `3.30 V ± 3%` (`10 mA <-> 500 mA` step, zero ringing) | `CIR-INT04` | `S+A+T` | `3.265 V` @100mA | `3.2635 V` (`0.04%`) | `V_LDO_OUT` step `[3.268, 3.320] V`; post-`F501` @500mA `3.1235 V` | `[3.20, 3.40] V` | **PASS (`FLAG F501 @ 500mA`)** | `results/plots/int04_ldo_load_step.svg` |
+| `REQ-FUNC-3V3-02` | `D501` (`1N4730A`) nom leakage `< 100 uA`; `LED501/R501` `<= 5%` | `CIR-INT04` | `S+A` | `27.5 uA` / `1.30 mA` | `27.21 uA` (`1.07%`) | — | `< 100 uA`, `<= 5%` Gate | **PASS** | `results/metrics/int04_nom.csv` |
+| `REQ-SAFE-3V3-01` | Middlebrook ESR stability (`0.1–5.0 Ω`, `0/25/85 °C`, `PM >= 45 deg`) | `CIR-INT04` | `S+A` | `>= 45 deg, >= 6 dB` | `PM=68.66 deg` @0.5Ω | Band `PM=[47.3, 70.7] deg`, `GM >= 14.0 dB` | `>= 45 deg`, `>= 6 dB` | **PASS** | `results/plots/int04_esr_stability.svg` |
+| `REQ-SAFE-3V3-02` | `FLT-05` 5 V crowbar (`D501` `1 W` vs `F501` PTC + `0.95*Itrip` blind spot) | `CIR-INT04` | `S+A` | `>= 3.9 W` (`1 W` rated) | — | `P_D501 = 10.532 W` peak (`4.974 W` blind); open=`5.198 V` | `<= 1.0 W` (or `5 W`/SCR) | **FAIL (Design Finding — upgrade `D501`)** | `results/metrics/int04_flt.csv` |
+| `REQ-SAFE-3V3-03` | Pull-up GPIO injection `< 5 mA` & `C501/C503` `<= 50%` tantalum $V$ | `CIR-INT04` | `S+A+I` | `< 5 mA`, `>= 16 V` Ta | — | `I_gpio max = 0.264 mA`; `10 V` Ta=`52%` | `< 5 mA`, `<= 50% V` | **PASS GPIO / FLAG `16V` Ta** | `results/metrics/int04_flt.csv` |

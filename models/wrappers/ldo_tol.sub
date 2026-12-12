@@ -1,0 +1,6 @@
+* Tolerance-injectable wrapper for AMS1117-3.3 (.SUBCKT AMS1117_3V3 GND VOUT VIN)
+* Positive vout_err shifts regulated output voltage upward by +vout_err (V).
+.subckt AMS1117_TOL GND VO VI vout_err=0 ac_inj=0
+V_vout_err GND_int GND DC {vout_err}
+Xcore GND_int VO VI AMS1117_3V3 ac_inj={ac_inj}
+.ends AMS1117_TOL

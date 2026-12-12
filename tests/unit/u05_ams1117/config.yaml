@@ -1,0 +1,12 @@
+id: CIR-U05
+test_case: TC-U05-QUAL
+verifies: [REQ-FUNC-UNIT-05]
+ports: [GND, VO, VI]
+acceptance:
+  vout_nom_min: 3.250
+  vout_nom_max: 3.350
+  v_dropout_max: 1.30
+  i_reverse_max_a: 0.001
+  pm_esr_band_min_deg: 45.0
+  esr_sweep_ohms: [0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
+  esr_stable_band_ohms: [0.1, 0.5, 1.0, 2.5, 5.0]

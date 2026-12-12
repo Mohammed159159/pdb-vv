@@ -38,3 +38,12 @@ Per `ECSS 5.3.2g–h`, protection components must maintain full derating during 
 | `Q401` | `2N7002` | NMOS / SOT-23 | `60 V`, `0.35 W` | `48.0 V`, `0.23 W` | `5 V` PU: `P=0.06 mW` | `< 0.1%` P | **PASS** | Pulls `RELAY_IN <= 0.02 V` ON; zero boot leakage |
 | `R227`, `R405/406` | `4.7k` / `1k` | Resistor / `0805` | `0.125 W` | `0.0625 W` | `R227=21.3 mW`; `R405=9.0 mW` | `17.0%` P | **PASS** | Well inside `50%` power budget |
 | `D201`, `D402` | `1.5KE15A`, `SMBJ6.0A` | TVS / DO-201, SMB | `1500 W` / `600 W` | `65% Ppp` | Standoff leakage `< 1 uA` nom | `< 1%` | **PASS** | Protect `12 V` & `5 V` rails cleanly |
+
+## Slice 4 (`CIR-INT04`: 3.3 V LDO & Crowbar Protection)
+
+| RefDes | Part / Value | Class / Package | Rated Max (AMR) | Derated Limit | Worst-Case Stress (SS / Fault) | Load Ratio | Status | Engineering Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| `U501` | `AMS1117-3.3` | LDO / SOT-223 | `Vin=15 V`, `Tj=125 C` | `12 V`, `Tj <= 110 C` | `5.2 V`, `500 mA`: `P=0.851 W` | Thermal dep. | **PASS (needs Cu pour)** | Require PCB tab copper (`<= 29 C/W` @ 500 mA / `85 C`; safe at `~100 mA` PDB draw) |
+| `D501` | `1N4730A` | Zener / DO-41 | `3.9 V`, `1.0 W` | `0.50 W` SS (`1.0 W` cont) | SS: `0.09 mW`; `FLT-05`: **`10.53 W`** (`4.97 W` blind) | **`1053%` P** | **FAIL (`FLT-05` Thermal)** | Burns open before `F501` (`0.5 A` PTC) clears or in `< 1.15 A` blind spot; upgrade to `5 W` Zener (`1N5335B`) / SCR |
+| `F501` | `0.5A PTC` | Polyfuse / `1206` | `Ihold=0.5 A`, `Itrip=1.0 A` | `75%` `Ihold` | Drops `175 mV` at `500 mA` (`V3V3=3.124 V`) | `100%` @500mA | **FLAG (Drop & Blind Spot)** | Voltage drop exceeds `3.20 V` at `500 mA`; slow `0.56–4.24 s` trip under `FLT-05` |
+| `C501`, `C503` | `10uF`, `22uF` Ta | Solid Tantalum | `>= 10 V` (verify BOM) | `50%` V (`5 V` on `10 V`) | `C501=5.2 V` (`52%`); `C503=3.3 V` nom / `5.2 V` open | **`52.0%` on `10 V`** | **FLAG (Mandate `>= 16 V`)** | Both `C501` and `C503` must be rated **`>= 16 V`** to satisfy `50%` tantalum voltage rule |

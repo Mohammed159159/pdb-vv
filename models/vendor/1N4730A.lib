@@ -1,0 +1,11 @@
+* Vishay / Onsemi 1N4730A Datasheet-Calibrated 3.9 V +/- 5% 1 W Zener Diode
+* Reference: 1N4730A (Vz=3.9 V @ Izt=64 mA, Ir < 100 uA @ 3.3 V, Ptot=1.0 W)
+* Terminals: 1 = Anode (A), 2 = Cathode (K)
+.SUBCKT D1N4730A 1 2
+D1 1 2 DF
+DZ 3 1 DR
+VZ 2 3 3.180
+R_leak 1 2 120k
+.MODEL DF D ( IS=1e-12 RS=0.05 N=1.1 CJO=150p VJ=0.75 M=0.33 TT=50n )
+.MODEL DR D ( IS=1e-9 RS=0.32 N=1.5 )
+.ENDS D1N4730A

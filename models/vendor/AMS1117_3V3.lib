@@ -1,0 +1,39 @@
+* AMS1117-3.3 Behavioral Macromodel (Non-Sinking, Dropout + Output-Pole/ESR-Zero Dynamics)
+* Reference: Advanced Monolithic Systems AMS1117-3.3 (Vout=3.30V, Vdo~1.15V@800mA, Cout=22uF Ta ESR 0.1-5 Ohm)
+* Ports: 1=GND, 2=VOUT, 3=VIN (matches KiCad Regulator_Linear:AMS1117-3.3)
+* Optional ac_inj=0 injects 1V AC inside the feedback loop during .ac stability sweeps (0V wire in DC/tran).
+.SUBCKT AMS1117_3V3 GND VOUT VIN ac_inj=0
+* Quiescent ground current (~3 mA when VIN > 1.5 V)
+B_iq VIN GND I = 3m * 0.5 * (1 + tanh((V(VIN,GND) - 1.5) / 0.2))
+R_vin_leak VIN GND 100k
+
+* Internal 1.250 V bandgap reference and 33 kOhm feedback divider (~100 uA from VOUT)
+V_ref N_REF GND DC 1.250
+R_fb1 VOUT N_FB 20.5k
+R_fb2 N_FB GND 12.5k
+V_ac_inj N_FB_SENSE N_FB DC 0 AC {ac_inj}
+
+* Error amplifier: DC gain A_ea = 11500 (T0 ~ 4350 = 72.8 dB), dominant pole fp1 = 159 Hz
+G_ea GND N_P1 VALUE = { 11.5m * (V(N_REF) - V(N_FB_SENSE)) }
+R_p1 N_P1 GND 1MEG
+C_p1 N_P1 GND 1.0n
+D_ea_lo GND N_P1 D_CLAMP
+B_vlim N_VLIM GND V = max(0.0, V(VIN,GND) - 0.42)
+D_ea_hi N_P1 N_VLIM D_CLAMP
+
+* Second pass-driver pole fp2 = 884 kHz
+E_p2 N_P2_IN GND N_P1 GND 1.0
+R_p2 N_P2_IN N_P2 1k
+C_p2 N_P2 GND 180p
+
+* Buffered driver into unilateral NPN pass stage (dropout ~1.15 V @ 800 mA, non-sinking)
+E_drv N_DRV GND N_P2 GND 1.0
+R_bdrv N_DRV N_BASE 5
+Q_pass VIN N_BASE N_EMIT Q_PASS
+R_pass N_EMIT N_DIODE 0.14
+D_rev N_DIODE VOUT D_REV
+
+.MODEL D_CLAMP D ( IS=1e-12 N=1.0 RS=1 XTI=0 EG=0 )
+.MODEL D_REV D ( IS=1e-5 N=1.0 RS=0.05 BV=20 IBV=1m XTI=0 EG=0 )
+.MODEL Q_PASS NPN ( IS=1e-12 BF=250 VAF=80 RB=0.5 RE=0.05 RC=0.1 CJE=40p CJC=15p TF=0.3n )
+.ENDS AMS1117_3V3
