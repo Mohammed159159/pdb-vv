@@ -45,9 +45,41 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
    - Hold `eco/*` merges until the current revision's baseline (`v1.0.0`) is tagged on `main`, then merge verified `eco/*` branches into `main` for the next hardware release (`v2.0.0`)—avoiding pre-releases.
 4. **ECO & Before/After Verification:**
    - Do not duplicate `circuits/PDB_MERGED/` into `_backup` folders for new revisions; edit `circuits/PDB_MERGED/` on `eco/*` → `main` after tagging the prior revision.
-   - Document ECO deltas in `CHANGELOG.md` and verify quantitative improvements across revisions using:
+   - Apply one ECO per `eco/<short-name>` branch, regenerate the affected reports, and record the ECO ID plus the before→after values in `CHANGELOG.md`. The per-ECO procedure is in [Report 04](../../results/reports/04-recommendations.md#eco-workflow).
+   - Hold `eco/*` merges until the current revision baseline is tagged, then merge verified branches for the next hardware release (see §3).
+5. **Changelog (`CHANGELOG.md`):**
+   - Keep a Keep-a-Changelog-style file at the repository root. Add work under `## [Unreleased]` while a branch is open; at tag time, rename that block to `## [<version>] - YYYY-MM-DD` and start a new `[Unreleased]`.
+   - Each entry names the ECO ID (or `Additional …` check), the affected files, and the before→after result. Link the corresponding entry in [Report 04](../../results/reports/04-recommendations.md) instead of duplicating its analysis.
+   - Keep entries factual: a simulation delta is not a hardware qualification, and an unverified check stays `CHECK`.
+   - Do not rewrite sections for already-published tags; correct them with a new patch entry.
+6. <a id="comparing-releases-and-eco-branches"></a>**Comparing Releases and ECO Branches:**
+   - Regenerate the reports first so the diff reflects measurement changes, not stale formatting.
+   - Using Git:
      ```bash
+     # All tags, newest first
+     git tag --list --sort=-v:refname
+
+     # Release vs release (metrics and reports only)
+     git diff --stat v1.0.0..v2.0.0 -- results/metrics/ results/reports/
      git diff v1.0.0..v2.0.0 -- results/metrics/ results/reports/
+
+     # ECO branch vs the last release
+     git diff --stat v1.0.0..eco/19v-ovp -- results/metrics/ results/reports/
+
+     # One file, or word-level for CSV readability
+     git diff v1.0.0..eco/19v-ovp -- results/metrics/int01_flt.csv
+     git diff --word-diff v1.0.0..eco/19v-ovp -- results/metrics/int01_flt.csv
+
+     # Inspect a file at a tag without checking it out
+     git show v1.0.0:results/metrics/int01_flt.csv
      ```
-5. **Repository Size Hygiene:**
+   - `A..B` compares the two trees directly. `A...B` compares from the merge base and is the usual choice when reviewing a branch.
+   - `results/raw/` is ignored, so Git diffs cover tracked metrics and reports only; archive raw waveforms with the release assets.
+   - Using the GitHub GUI:
+     - `/tags` and `/releases` list the tagged points.
+     - `/compare/v1.0.0...eco/19v-ovp` opens a branch comparison; `/compare/v1.0.0...v2.0.0` compares releases.
+     - Browse a tagged file at `/blob/v1.0.0/results/metrics/int01_flt.csv`.
+     - The compare view can filter by path. For large CSVs, download both revisions and use a CSV-aware diff.
+   - Link the comparison that closed an ECO from that ECO's entry in Report 04.
+7. **Repository Size Hygiene:**
    - Keep `results/raw/` ignored (`.gitignore`). For plots, prefer `.svg` + `.csv` in Git (or `include_plotlyjs="cdn"` for `.html`) and bundle full standalone `.html` / PDF packages as Release assets.
