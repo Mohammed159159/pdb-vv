@@ -28,3 +28,10 @@ Xcore A K_int TVS_1_5KE15A
 R_open K K_int {if(open_fault>0.5, 1G, 1m)}
 Xcore A K_int SMBJ6_0A
 .ends SMBJ6_0A_TOL
+
+* ZENER_1N4730A_TOL: Terminals A K; positive vz_err increases Zener clamp voltage V(K)-V(A).
+.subckt ZENER_1N4730A_TOL A K vz_err=0 open_fault=0
+R_open K K_open {if(open_fault>0.5, 1G, 1m)}
+V_vz K_open K_int DC {vz_err}
+Xcore A K_int D1N4730A
+.ends ZENER_1N4730A_TOL

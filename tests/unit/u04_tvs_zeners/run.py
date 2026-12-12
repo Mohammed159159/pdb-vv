@@ -22,6 +22,7 @@ def run() -> bool:
 .include "models/vendor/BAT54S.lib"
 .include "models/vendor/1_5KE15A.lib"
 .include "models/vendor/SMBJ6_0A.lib"
+.include "models/vendor/1N4730A.lib"
 .include "models/wrappers/zener_tol.sub"
 .temp 25.0
 
@@ -54,6 +55,14 @@ X_15k 0 K_15K TVS_1_5KE15A_TOL open_fault=0
 I_6v0 0 K_6V0 DC 1m
 X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
 
+* 5. 1N4730A (3.3V crowbar Zener): leakage @ 3.3V, Vz @ 64mA, and +195 mV wrapper check
+V_z30_r K_Z30_R 0 DC 3.3
+X_z30_r 0 K_Z30_R ZENER_1N4730A_TOL vz_err=0 open_fault=0
+I_z30 0 K_Z30 DC 64m
+X_z30 0 K_Z30 ZENER_1N4730A_TOL vz_err=0 open_fault=0
+I_z30_w 0 K_Z30_W DC 64m
+X_z30_w 0 K_Z30_W ZENER_1N4730A_TOL vz_err=0.195 open_fault=0
+
 .control
   unset askquit
   option numdgt=7
@@ -70,7 +79,10 @@ X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
   let bat_ir_25v = abs(i(V_b_rev))
   let vbr_15k = v(K_15K)
   let vbr_6v0 = v(K_6V0)
-  print vz_5ma ir_20v vbr_1ma bat_vf_lo_1ma bat_vf_hi_1ma bat_ir_25v vbr_15k vbr_6v0
+  let d4730_ir_3v3 = abs(i(V_z30_r))
+  let d4730_vz_64ma = v(K_Z30)
+  let d4730_vz_wrap = v(K_Z30_W)
+  print vz_5ma ir_20v vbr_1ma bat_vf_lo_1ma bat_vf_hi_1ma bat_ir_25v vbr_15k vbr_6v0 d4730_ir_3v3 d4730_vz_64ma d4730_vz_wrap
 
   alter I_z = 0.7m
   alter I_tvs = 18.6
@@ -144,6 +156,9 @@ R_nc2 A_NC 0 100Meg
     vc_15k = m["vc_15k"]
     vbr_6v0 = m["vbr_6v0"]
     vc_6v0 = m["vc_6v0"]
+    d4730_ir = m["d4730_ir_3v3"]
+    d4730_vz = m["d4730_vz_64ma"]
+    d4730_shift = m["d4730_vz_wrap"] - d4730_vz
 
     ok = (
         acc["mm1z12_min"] <= vz_5ma <= acc["mm1z12_max"]
@@ -159,6 +174,9 @@ R_nc2 A_NC 0 100Meg
         and vc_15k <= acc["tvs15ke15a_vc_max"]
         and acc["smbj6a_vbr_min"] <= vbr_6v0 <= acc["smbj6a_vbr_max"]
         and vc_6v0 <= acc["smbj6a_vc_max"]
+        and d4730_ir < acc["d1n4730a_ir_3v3_max"]
+        and acc["d1n4730a_vz_min"] <= d4730_vz <= acc["d1n4730a_vz_max"]
+        and abs(d4730_shift - 0.195) < 0.005
     )
 
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
@@ -181,9 +199,13 @@ R_nc2 A_NC 0 100Meg
         w.writerow(["1.5KE15A", "Vc_71A_V", f"{vc_15k:.4f}", f"<= {acc['tvs15ke15a_vc_max']}", "PASS" if vc_15k <= acc["tvs15ke15a_vc_max"] else "FAIL"])
         w.writerow(["SMBJ6.0A", "Vbr_1mA_V", f"{vbr_6v0:.4f}", f"[{acc['smbj6a_vbr_min']}, {acc['smbj6a_vbr_max']}]", "PASS" if acc["smbj6a_vbr_min"] <= vbr_6v0 <= acc["smbj6a_vbr_max"] else "FAIL"])
         w.writerow(["SMBJ6.0A", "Vc_58p3A_V", f"{vc_6v0:.4f}", f"<= {acc['smbj6a_vc_max']}", "PASS" if vc_6v0 <= acc["smbj6a_vc_max"] else "FAIL"])
+        w.writerow(["1N4730A", "Ir_3p3V_A", f"{d4730_ir:.4e}", f"< {acc['d1n4730a_ir_3v3_max']}", "PASS" if d4730_ir < acc["d1n4730a_ir_3v3_max"] else "FAIL"])
+        w.writerow(["1N4730A", "Vz_64mA_V", f"{d4730_vz:.4f}", f"[{acc['d1n4730a_vz_min']}, {acc['d1n4730a_vz_max']}]", "PASS" if acc["d1n4730a_vz_min"] <= d4730_vz <= acc["d1n4730a_vz_max"] else "FAIL"])
+        w.writerow(["1N4730A", "Wrapper_shift_V", f"{d4730_shift:.4f}", "0.195 +/- 0.005", "PASS" if abs(d4730_shift - 0.195) < 0.005 else "FAIL"])
 
     print(f"u04 MM1Z12 : Vz(5mA)={vz_5ma:.3f} V, Vz(0.7mA)={vz_0p7:.3f} V")
     print(f"u04 SMBJ20A: Ir(20V)={ir_20v*1e6:.3f} uA, Vbr(1mA)={vbr:.3f} V, Vc(18.6A)={vc:.3f} V")
     print(f"u04 BAT54S : Vf_lo(1mA/10mA)={vf_lo_1:.3f}/{vf_lo_10:.3f} V, Vf_hi(1mA/10mA)={vf_hi_1:.3f}/{vf_hi_10:.3f} V, @85C={vf_hi_85:.3f} V, Ir(25V)={bat_ir*1e6:.3f} uA")
     print(f"u04 1.5KE15A: Vbr={vbr_15k:.3f} V, Vc(71A)={vc_15k:.3f} V | SMBJ6.0A: Vbr={vbr_6v0:.3f} V, Vc(58.3A)={vc_6v0:.3f} V")
+    print(f"u04 1N4730A: Ir(3.3V)={d4730_ir*1e6:.2f} uA, Vz(64mA)={d4730_vz:.3f} V, +195mV_shift={d4730_shift*1e3:.1f} mV")
     return ok

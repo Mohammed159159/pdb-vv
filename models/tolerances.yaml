@@ -508,3 +508,63 @@ parts:
       ipp_max_a: 58.3
       ppp_10_1000_w: 600.0
       tj_max_c: 150.0
+
+  # --- Slice 4 3.3V LDO & Crowbar Protection (CIR-INT04) ---
+  AMS1117_U501:
+    family: voltage_reference
+    package: SOT-223-3_TabPin2
+    nominal: 3.30
+    unit: V
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.01, pos: 0.01, type: random}
+      temp_tt: {neg: 0.005, pos: 0.005, type: bias}
+      aging_ta: {neg: 0.003, pos: 0.003, type: random}
+    ratings:
+      vin_max_v: 15.0
+      iout_max_a: 1.0
+      vdropout_800ma_v: 1.30
+      rth_ja_c_per_w: 60.0
+      tj_max_c: 125.0
+
+  ZENER_1N4730A_D501:
+    family: diode_zener_tvs
+    package: DO-41
+    nominal: 3.90
+    unit: V
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+      temp_tt: {neg: 0.02, pos: 0.02, type: bias}
+    ratings:
+      vz_nom_v: 3.90
+      izt_a: 0.064
+      pd_w: 1.0
+      tj_max_c: 175.0
+
+  F501_PTC_05A:
+    family: resistor_chip
+    package: R_1206_3216Metric
+    nominal: 0.350
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.43, pos: 0.43, type: random} # 0.20..0.50 ohm cold resistance band
+    ratings:
+      i_hold_a: 0.50
+      i_trip_a: 1.00
+      voltage_v: 16.0
+      power_w: 0.75
+
+  C503_22U_TA:
+    family: capacitor_tantalum_solid
+    package: C_1206_3216Metric
+    nominal: 22.0e-6
+    unit: F
+    distribution: uniform
+    esr_ohm: {nom: 0.50, min: 0.10, max: 5.00}
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+      aging_ta: {neg: 0.10, pos: 0.0, type: bias}
+    ratings:
+      voltage_v: 10.0

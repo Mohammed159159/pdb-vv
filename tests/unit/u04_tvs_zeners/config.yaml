@@ -17,3 +17,6 @@ acceptance:
   smbj6a_vbr_min: 6.67
   smbj6a_vbr_max: 7.37
   smbj6a_vc_max: 10.3
+  d1n4730a_ir_3v3_max: 1.0e-4
+  d1n4730a_vz_min: 3.705
+  d1n4730a_vz_max: 4.095

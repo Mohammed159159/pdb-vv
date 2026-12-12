@@ -1,0 +1,14 @@
+* Auto-generated DUT subcircuit from circuits/integration/int04_3v3_ldo_crowbar/int04_3v3_ldo_crowbar.kicad_sch
+.subckt INT04_3V3_LDO_CROWBAR V5_RAIL V3V3_OUT V_LDO_OUT GPIO_PULLUPS GNDA c503_scale=1.0 c503_esr=0.5 c504_scale=1.0 f501_r=350m d501_vz_err=0 d501_open_fault=0 c501_scale=1.0 c502_scale=1.0 u501_vout_err=0 u501_ac_inj=0 r501_scale=1.0 r_pull_scale=1.0
+  R_esr_C503 V_LDO_OUT C503_esr_int {c503_esr}
+  C503 C503_esr_int GNDA {22u * c503_scale}
+  C504 V_LDO_OUT GNDA {100n * c504_scale}
+  R_F501 V_LDO_OUT V3V3_OUT {f501_r}
+  X_D501 GNDA V3V3_OUT ZENER_1N4730A_TOL vz_err={d501_vz_err} open_fault={d501_open_fault}
+  C501 V5_RAIL GNDA {10u * c501_scale}
+  C502 V5_RAIL GNDA {100n * c502_scale}
+  X_U501 GNDA V_LDO_OUT V5_RAIL AMS1117_TOL vout_err={u501_vout_err} ac_inj={u501_ac_inj}
+  R501 V3V3_OUT N_LED501_A {1k * r501_scale}
+  D_LED501 N_LED501_A GNDA LED_GREEN
+  R_PULL V3V3_OUT GPIO_PULLUPS {1.175k * r_pull_scale}
+.ends INT04_3V3_LDO_CROWBAR
