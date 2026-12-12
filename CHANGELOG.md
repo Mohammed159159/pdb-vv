@@ -4,13 +4,25 @@ All notable hardware, verification, and documentation changes to the PDB V&V rep
 
 ## [Unreleased]
 
+_No unreleased changes._
+
+## [1.0.2] - 2026-12-12
+
 ### Added
 
-- `docs/implementation/roadmap.md` — planned V&V pipeline and reporting improvements.
+- `CHANGELOG.md` and the changelog workflow in `docs/implementation/README.md`.
+- `docs/implementation/roadmap.md` — planned V&V pipeline and reporting improvements, kept separate from the electronics ECO register.
+- ECO workflow and release/ECO comparison instructions in `results/reports/04-recommendations.md`, including Git and GitHub GUI steps.
+
+### Changed
+
+- `docs/implementation/README.md` now documents how to compare releases and ECO branches, and links the changelog and Report 04 workflow.
 
 ### Removed
 
 - `docs/superpowers/` planning artifacts.
+
+_This is a documentation-only patch: no electrical, model, test, or plot changes._
 
 ## [1.0.1] - 2026-12-12
 
