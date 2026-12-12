@@ -28,18 +28,20 @@
 
 ---
 
-### Task 1: Create and verify the recommendation register
+### Task 1: Consolidate and verify the recommendation register
 
 **Files:**
-- Create: `results/recommendations.md`
-- Read-only references: `results/reports/01-traceability-wcca-matrix.md`, `results/reports/02-eee-stress-derating-audit.md`, `results/reports/03-hil-bench-bringup-protocol.md`, `results/metrics/`, `results/plots/`
+- Move: `results/recommendations.md` → `results/reports/04-recommendations.md`
+- Modify: `results/reports/03-hil-bench-bringup-protocol.md` (replace duplicate ECO checklist with canonical pointer)
+- Modify: `results/reports/README.md`, `results/README.md`
+- Read-only references: `results/reports/01-traceability-wcca-matrix.md`, `results/reports/02-eee-stress-derating-audit.md`, `docs/02-requirements/gaps.md`, `results/metrics/`, `results/plots/`
 
 **Interfaces:**
 - Consumes: Existing requirement/fault IDs, ECO IDs/priorities, report sections, and evidence paths.
-- Produces: A review-ready Markdown action register with linked sources and closure checks.
+- Produces: One canonical overview-and-detail recommendations report with linked evidence and closure checks; no duplicate ECO table remains in Report 03.
 
 - [x] Confirm branch `docs/recommendations` and verify no unrelated working changes before editing; only this task's design/plan docs were present.
-- [x] Draft one row per distinct actionable issue, using existing ECO IDs where present; include the INT04 F501 drop and INT05 dry-out peaking as additional findings.
-- [x] For each row, check the cited ID, number, priority, report section, and evidence path against the source reports; do not add unsupported prescriptions.
-- [x] Validate that every Markdown file link resolves from `results/recommendations.md` and that no passing case is labeled as a failure.
-- [x] Review the final diff and confirm only the planned recommendation artifact (plus this plan/spec process documentation) changed; leave plots and simulation outputs untouched.
+- [x] Consolidate ECO-01 through ECO-10 plus the additional INT02/INT04/INT05 flagged findings into the quick-overview table and detailed entries; retain priorities and status distinctions from source reports.
+- [x] Move the canonical report to `results/reports/04-recommendations.md`, remove the old path, and replace Report 03's ECO checklist with a pointer.
+- [x] Update both results indexes and ensure all relative links resolve; verify no duplicate ECO checklist remains in Report 03.
+- [x] Review the final diff for accuracy, safety constraints, and no circuit/BOM/test/plot changes or new SPICE runs.
