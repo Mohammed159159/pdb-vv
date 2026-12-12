@@ -28,3 +28,16 @@ Generated automatically by `scripts/build_reports.py` from `results/metrics/*.cs
 | `REQ-SAFE-SENS-02` | `FLT-03` `12V_BUCK` OV (`21–25 V`) into unclamped `ESTOP_OK` | `CIR-INT02` | `S+A` | `4.88 V` Th (`<= 3.6 V`) | — | `Vpin=3.9351 V, Iesd=123.61 uA` | — | **FAIL (Design Finding — add `BAT54S`)** | `results/metrics/int02_flt.csv` |
 | `REQ-SAFE-SENS-03` | `FLT-09` open ground leg on `ACS758` (`+50 A = 4.5 V`) | `CIR-INT02` | `S+A` | `~85 uA << 10 mA` | — | `Vpin=3.9147 V, Iesd=58.52 uA` | — | **FLAG (MUX crosstalk `> 3.6 V`)** | `results/metrics/int02_flt.csv` |
 | `REQ-SAFE-SENS-04` | `FLT-01` cross-check `ADC_V19` @ `54.6 V` | `CIR-INT02` | `S+A` | `5.85 V` Th (`<= 3.6 V`) | — | `Vpin=3.9450 V, Iesd=177.80 uA` | — | **FLAG (Recommend `BAT54S`)** | `results/metrics/int02_flt.csv` |
+
+## Slice 3 (`CIR-INT03`: `int03_relay_drivers` + `PN2222A`/`2N7002`/`1.5KE15A`/`SMBJ6.0A`)
+
+| Req ID | Requirement Summary | Block | Method | Analytical Nom | SPICE Nom (Δ%) | EOL EVA [Min, Max] | MC 99.73% PI | Status | Evidence |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `REQ-FUNC-12V-01` | 2-stage driver `LGRIP_IN` HIGH `>= 4.2 V` (`1–10 kOhm`), LOW `<= 0.2 V` | `CIR-INT03` | `S+A` | `4.460 V` | `4.5220 V` (`1.39%`) | `[4.4884, 4.5515] V` | `[4.4957, 4.5476] V` | **PASS** | `results/plots/int03_switching.svg` |
+| `REQ-FUNC-12V-02` | `R227/LED201` (`21.3 mW`) & quiescent currents (`<= 5%`) | `CIR-INT03` | `S+A` | `21.28 mW` | `21.57 mW` (`1.38%`) | — | — | **PASS** | `results/metrics/int03_nom.csv` |
+| `REQ-FUNC-5V-01` | Low-side `Q401` `RELAY_IN` `<= 0.3 V` ON, `<= 10 uA` OFF | `CIR-INT03` | `S+A` | `0.013 V` | `0.01276 V` (`1.81%`) | `[0.01161, 0.02689] V` | `[0.00878, 0.02698] V` | **PASS** | `results/plots/int03_wcca_mc.svg` |
+| `REQ-FUNC-5V-02` | `5V` status LEDs (`3 mA`) & `F403`/`F402` coordination | `CIR-INT03` | `S+A` | `3.00 mA` | `3.05 mA` (`1.53%`) | — | — | **PASS** | `results/metrics/int03_nom.csv` |
+| `REQ-SAFE-12V-01` | `FLT-06a` ISO 13849-1 OFF state (`< 0.3 V`) across High-Z/boot/0..85 C | `CIR-INT03` | `S+A` | `< 0.30 V` | — | `Boot max=0.00005 V` | — | **PASS** | `results/plots/int03_flt06a_boot.svg` |
+| `REQ-SAFE-12V-02` | Cold-beta / hot-leakage BJT driver WCCA (`0/25/85 °C`) | `CIR-INT03` | `S+A` | `>= 4.20 V` | — | See `REQ-FUNC-12V-01` WCCA | — | **PASS** | `results/metrics/int03_wcca.csv` |
+| `REQ-SAFE-5V-01` | `Q401` boot/High-Z OFF leakage (`< 10 uA`) | `CIR-INT03` | `S+A` | `< 10 uA` | — | `I_Q401 max=0.2046 uA` | — | **PASS** | `results/metrics/int03_flt.csv` |
+| `REQ-SAFE-5V-02` | `FLT-07` `50 mOhm` `5V_ARM_L` short trips `F403` (`0.75 A` PTC) selectively | `CIR-INT03` | `S+A` | `~14.3 A` | — | `I_pk=14.29 A, I2t=0.9794 A2s` | — | **PASS** | `results/metrics/int03_flt.csv` |

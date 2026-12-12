@@ -20,6 +20,8 @@ def run() -> bool:
 .include "models/vendor/MM1Z12.lib"
 .include "models/vendor/SMBJ20A.lib"
 .include "models/vendor/BAT54S.lib"
+.include "models/vendor/1_5KE15A.lib"
+.include "models/vendor/SMBJ6_0A.lib"
 .include "models/wrappers/zener_tol.sub"
 .temp 25.0
 
@@ -46,6 +48,12 @@ V_b_rev K_REV 0 DC 25
 X_b_rev 0 K_REV COM_REV_NC BAT54S_TOL vf_err=0
 R_nc3 COM_REV_NC 0 100Meg
 
+* 4. 1.5KE15A (12V rail TVS) & SMBJ6.0A (5V rail TVS)
+I_15k 0 K_15K DC 1m
+X_15k 0 K_15K TVS_1_5KE15A_TOL open_fault=0
+I_6v0 0 K_6V0 DC 1m
+X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
+
 .control
   unset askquit
   option numdgt=7
@@ -60,12 +68,16 @@ R_nc3 COM_REV_NC 0 100Meg
   let bat_vf_lo_1ma = v(A_LO)
   let bat_vf_hi_1ma = v(COM_HI)
   let bat_ir_25v = abs(i(V_b_rev))
-  print vz_5ma ir_20v vbr_1ma bat_vf_lo_1ma bat_vf_hi_1ma bat_ir_25v
+  let vbr_15k = v(K_15K)
+  let vbr_6v0 = v(K_6V0)
+  print vz_5ma ir_20v vbr_1ma bat_vf_lo_1ma bat_vf_hi_1ma bat_ir_25v vbr_15k vbr_6v0
 
   alter I_z = 0.7m
   alter I_tvs = 18.6
   alter I_lo = 10m
   alter I_hi = 10m
+  alter I_15k = 71.0
+  alter I_6v0 = 58.3
   op
   if $sim_status = 1
     quit 1
@@ -74,7 +86,9 @@ R_nc3 COM_REV_NC 0 100Meg
   let vc_18p6a = v(K_TVS_I)
   let bat_vf_lo_10ma = v(A_LO)
   let bat_vf_hi_10ma = v(COM_HI)
-  print vz_0p7ma vc_18p6a bat_vf_lo_10ma bat_vf_hi_10ma
+  let vc_15k = v(K_15K)
+  let vc_6v0 = v(K_6V0)
+  print vz_0p7ma vc_18p6a bat_vf_lo_10ma bat_vf_hi_10ma vc_15k vc_6v0
   quit 0
 .endc
 .end
@@ -126,6 +140,10 @@ R_nc2 A_NC 0 100Meg
     bat_ir = m["bat_ir_25v"]
     vf_lo_85 = m85["bat_vf_lo_1ma_85c"]
     vf_hi_85 = m85["bat_vf_hi_1ma_85c"]
+    vbr_15k = m["vbr_15k"]
+    vc_15k = m["vc_15k"]
+    vbr_6v0 = m["vbr_6v0"]
+    vc_6v0 = m["vc_6v0"]
 
     ok = (
         acc["mm1z12_min"] <= vz_5ma <= acc["mm1z12_max"]
@@ -137,6 +155,10 @@ R_nc2 A_NC 0 100Meg
         and vf_lo_85 <= acc["bat54s_vf_1ma_max"]
         and vf_hi_85 <= acc["bat54s_vf_1ma_max"]
         and bat_ir <= acc["bat54s_ir_25v_max"]
+        and acc["tvs15ke15a_vbr_min"] <= vbr_15k <= acc["tvs15ke15a_vbr_max"]
+        and vc_15k <= acc["tvs15ke15a_vc_max"]
+        and acc["smbj6a_vbr_min"] <= vbr_6v0 <= acc["smbj6a_vbr_max"]
+        and vc_6v0 <= acc["smbj6a_vc_max"]
     )
 
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
@@ -155,8 +177,13 @@ R_nc2 A_NC 0 100Meg
         w.writerow(["BAT54S", "Vf_lo_1mA_85C_V", f"{vf_lo_85:.4f}", f"<= {acc['bat54s_vf_1ma_max']}", "PASS" if vf_lo_85 <= acc["bat54s_vf_1ma_max"] else "FAIL"])
         w.writerow(["BAT54S", "Vf_hi_1mA_85C_V", f"{vf_hi_85:.4f}", f"<= {acc['bat54s_vf_1ma_max']}", "PASS" if vf_hi_85 <= acc["bat54s_vf_1ma_max"] else "FAIL"])
         w.writerow(["BAT54S", "Ir_25V_25C_A", f"{bat_ir:.4e}", f"<= {acc['bat54s_ir_25v_max']}", "PASS" if bat_ir <= acc["bat54s_ir_25v_max"] else "FAIL"])
+        w.writerow(["1.5KE15A", "Vbr_1mA_V", f"{vbr_15k:.4f}", f"[{acc['tvs15ke15a_vbr_min']}, {acc['tvs15ke15a_vbr_max']}]", "PASS" if acc["tvs15ke15a_vbr_min"] <= vbr_15k <= acc["tvs15ke15a_vbr_max"] else "FAIL"])
+        w.writerow(["1.5KE15A", "Vc_71A_V", f"{vc_15k:.4f}", f"<= {acc['tvs15ke15a_vc_max']}", "PASS" if vc_15k <= acc["tvs15ke15a_vc_max"] else "FAIL"])
+        w.writerow(["SMBJ6.0A", "Vbr_1mA_V", f"{vbr_6v0:.4f}", f"[{acc['smbj6a_vbr_min']}, {acc['smbj6a_vbr_max']}]", "PASS" if acc["smbj6a_vbr_min"] <= vbr_6v0 <= acc["smbj6a_vbr_max"] else "FAIL"])
+        w.writerow(["SMBJ6.0A", "Vc_58p3A_V", f"{vc_6v0:.4f}", f"<= {acc['smbj6a_vc_max']}", "PASS" if vc_6v0 <= acc["smbj6a_vc_max"] else "FAIL"])
 
     print(f"u04 MM1Z12 : Vz(5mA)={vz_5ma:.3f} V, Vz(0.7mA)={vz_0p7:.3f} V")
     print(f"u04 SMBJ20A: Ir(20V)={ir_20v*1e6:.3f} uA, Vbr(1mA)={vbr:.3f} V, Vc(18.6A)={vc:.3f} V")
     print(f"u04 BAT54S : Vf_lo(1mA/10mA)={vf_lo_1:.3f}/{vf_lo_10:.3f} V, Vf_hi(1mA/10mA)={vf_hi_1:.3f}/{vf_hi_10:.3f} V, @85C={vf_hi_85:.3f} V, Ir(25V)={bat_ir*1e6:.3f} uA")
+    print(f"u04 1.5KE15A: Vbr={vbr_15k:.3f} V, Vc(71A)={vc_15k:.3f} V | SMBJ6.0A: Vbr={vbr_6v0:.3f} V, Vc(58.3A)={vc_6v0:.3f} V")
     return ok

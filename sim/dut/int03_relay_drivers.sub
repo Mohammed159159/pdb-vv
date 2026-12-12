@@ -1,0 +1,24 @@
+* Auto-generated DUT subcircuit from circuits/integration/int03_relay_drivers/int03_relay_drivers.kicad_sch
+.subckt INT03_RELAY_DRIVERS V5_RAIL V12_BUCK RLY_LGRIP LGRIP_IN RELAY_PIN RELAY_IN V5_CTRL_IN V5_ARM_L GNDA GNDPWR q201_vbe_err=0 r228_scale=1.0 r211_scale=1.0 r201_scale=1.0 r231_scale=1.0 q204_vbe_err=0 r224_scale=1.0 r234_scale=1.0 f403_r=250m r403_scale=1.0 r404_scale=1.0 q401_vth_err=0 q401_rds_add=1u f402_r=25m r227_scale=1.0 d201_open_fault=0 d402_open_fault=0 r405_scale=1.0 r406_scale=1.0
+  X_Q201 N_Q201_C N_Q201_B GNDPWR PN2222A_TOL vbe_err={q201_vbe_err}
+  R228 V5_RAIL N_Q204_B {10k * r228_scale}
+  R211 RLY_LGRIP N_Q201_B {4.7k * r211_scale}
+  R201 N_Q201_B GNDPWR {10k * r201_scale}
+  R231 N_Q204_B N_Q201_C {4.7k * r231_scale}
+  X_Q204 N_Q204_C N_Q204_B V5_RAIL BC557_TOL vbe_err={q204_vbe_err}
+  R224 N_Q204_C LGRIP_IN {100 * r224_scale}
+  R234 N_Q204_C GNDPWR {10k * r234_scale}
+  R_F403 N_5V_CTRL V5_ARM_L {f403_r}
+  R403 RELAY_PIN N_Q401_G {220 * r403_scale}
+  R404 N_Q401_G GNDA {10k * r404_scale}
+  X_Q401 RELAY_IN N_Q401_G GNDA NMOS_2N7002_TOL vth_err={q401_vth_err} rds_add={q401_rds_add}
+  R_F402 V5_CTRL_IN N_5V_CTRL {f402_r}
+  R227 V12_BUCK N_LED201_A {4.7k * r227_scale}
+  D_LED201 N_LED201_A GNDPWR LED_GREEN
+  X_D201 GNDPWR V12_BUCK TVS_1_5KE15A_TOL open_fault={d201_open_fault}
+  X_D402 GNDPWR V5_RAIL SMBJ6_0A_TOL open_fault={d402_open_fault}
+  R405 V5_RAIL N_LED401_A {1k * r405_scale}
+  D_LED401 N_LED401_A GNDPWR LED_GREEN
+  R406 V5_ARM_L N_LED402_A {1k * r406_scale}
+  D_LED402 N_LED402_A GNDPWR LED_GREEN
+.ends INT03_RELAY_DRIVERS

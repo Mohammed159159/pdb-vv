@@ -11,3 +11,9 @@ acceptance:
   smbj20a_vc_max: 32.4
   bat54s_vf_1ma_max: 0.40
   bat54s_ir_25v_max: 5.0e-6
+  tvs15ke15a_vbr_min: 14.3
+  tvs15ke15a_vbr_max: 15.8
+  tvs15ke15a_vc_max: 21.2
+  smbj6a_vbr_min: 6.67
+  smbj6a_vbr_max: 7.37
+  smbj6a_vc_max: 10.3

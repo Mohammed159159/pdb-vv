@@ -1,0 +1,24 @@
+* Onsemi / Nexperia 2N7002 Datasheet-Calibrated N-Channel Enhancement MOSFET
+* Reference: Onsemi 2N7002 / Nexperia 2N7002BK (VDS=60V, VGS(th)=1.0..2.5V @ 250uA, Rds(on)<=7.5ohm @ Vgs=4.5V/3.3V typ ~2.5ohm)
+* Terminals: D G S
+.SUBCKT NMOS_2N7002 1 2 3
+M1 4 2 3 3 M_2N7002 W=1e-3 L=1e-6
+R_drain 1 4 1.6
+D_body 3 1 D_BODY_2N7002
+C_gd 2 1 6p
+.MODEL M_2N7002 NMOS (
++ LEVEL = 1
++ VTO   = 1.75
++ KP    = 1.2e-3
++ GAMMA = 0.0
++ PHI   = 0.6
++ LAMBDA= 0.015
++ RD    = 0.2
++ RS    = 0.2
++ CBD   = 15p
++ CBS   = 15p
++ CGSO  = 20p
++ CGDO  = 5p
++ )
+.MODEL D_BODY_2N7002 D (IS=1e-12 N=1.05 RS=0.5 BV=65 IBV=1e-4 CJO=20p)
+.ENDS NMOS_2N7002

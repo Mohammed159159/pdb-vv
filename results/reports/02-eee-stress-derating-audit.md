@@ -28,3 +28,13 @@ Per `ECSS 5.3.2g–h`, protection components must maintain full derating during 
 | `R204/R210` | `33k / 10k` | Resistor / `0805` | `0.125 W`, `150 V` | `0.0625 W`, `120 V` | `FLT-03` `25 V`: `P_R204 ~ 13.7 mW`; `ESTOP_OK` **unclamped** | `21.9%` P (`Pin FAIL`) | **FAIL (Clamp Missing)** | `R204` power safe, but missing external `BAT54S` exposes `GPIO15` to `3.9351 V > 3.6 V` |
 | `R307/R308` | `100k / 12k 1%` | Resistor / `0805` | `0.125 W`, `150 V` | `0.0625 W`, `120 V` | `FLT-01` `54.6 V`: `0.0258 W`; `ADC_V19` **unclamped** | `41.3%` P (`Pin FLAG`) | **FLAG (Clamp Missing)** | Resistor dissipation safe, but missing `BAT54S` pushes `GPIO6` to `3.9450 V > 3.6 V` |
 | `R101–R108`, `TH101` | `10k`, `NTC B3950` | `0805` / `MF52` | `0.125 W` / `0.10 W` | `0.0625 W` / `0.05 W` | `< 1.1 mW` across `0..85 °C` | `< 2.5%` P | **PASS** | Well inside all static & thermal derating bounds |
+
+## Slice 3 (`CIR-INT03`: 12 V Servo & 5 V Relay Drivers)
+
+| RefDes | Part / Value | Class / Package | Rated Max (AMR) | Derated Limit | Worst-Case Stress (SS / Fault) | Load Ratio | Status | Engineering Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| `Q201` | `PN2222A` | NPN BJT / TO-92 | `Vceo=40 V`, `0.625 W` | `32.0 V`, `0.31 W` | `Vce=5.0 V`, `P < 0.1 mW` | `12.5%` V | **PASS** | Clean saturation across `0..85 °C` |
+| `Q204` | `BC557B` | PNP BJT / TO-92 | `Vceo=45 V`, `0.50 W` | `36.0 V`, `0.25 W` | `1 kOhm` load: `P=0.13 mW` | `< 1%` P | **PASS** | Ample margin across `1–10 kOhm` `RM4V` loads |
+| `Q401` | `2N7002` | NMOS / SOT-23 | `60 V`, `0.35 W` | `48.0 V`, `0.23 W` | `5 V` PU: `P=0.06 mW` | `< 0.1%` P | **PASS** | Pulls `RELAY_IN <= 0.02 V` ON; zero boot leakage |
+| `R227`, `R405/406` | `4.7k` / `1k` | Resistor / `0805` | `0.125 W` | `0.0625 W` | `R227=21.3 mW`; `R405=9.0 mW` | `17.0%` P | **PASS** | Well inside `50%` power budget |
+| `D201`, `D402` | `1.5KE15A`, `SMBJ6.0A` | TVS / DO-201, SMB | `1500 W` / `600 W` | `65% Ppp` | Standoff leakage `< 1 uA` nom | `< 1%` | **PASS** | Protect `12 V` & `5 V` rails cleanly |

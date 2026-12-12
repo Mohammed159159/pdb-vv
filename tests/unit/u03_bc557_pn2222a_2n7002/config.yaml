@@ -4,3 +4,7 @@ verifies: [REQ-FUNC-UNIT-03]
 ports: [C, B, E]
 acceptance:
   vce_sat_max: 0.30
+  nmos_vth_min: 1.0
+  nmos_vth_max: 2.5
+  nmos_rds_3v3_max: 7.5
+  nmos_idss_max: 1.0e-6

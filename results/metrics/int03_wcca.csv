@@ -1,0 +1,3 @@
+metric,nominal,eva_min,eva_max,2k_min,2k_max,mc_mean,mc_std,mc_pi_min,mc_pi_max,limit,status
+v_lgrip_hi_1k,4.5220,4.4884,4.5515,4.4884,4.5515,4.5217,0.0086,4.4957,4.5476,>= 4.20 V,PASS
+v_relay_in_on_1k,0.01773,0.01161,0.02689,0.01161,0.02689,0.01788,0.00300,0.00878,0.02698,<= 0.30 V,PASS

@@ -415,3 +415,96 @@ parts:
     ratings:
       power_w: 0.100
       voltage_v: 50.0
+
+  # --- Slice 3 Relay Drivers & 5V Switched Rail (CIR-INT03) ---
+  PN2222A_Q201:
+    family: bjt
+    package: TO-92_Inline
+    nominal: 0.65
+    unit: V
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.10, pos: 0.10, type: random}
+    ratings:
+      vceo_v: 40.0
+      vcbo_v: 75.0
+      ic_max_a: 0.600
+      pd_w: 0.625
+      tj_max_c: 150.0
+
+  NMOS_2N7002_Q401:
+    family: mosfet
+    package: SOT-23
+    nominal: 2.5
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      vth_err_v: {min: -0.75, max: 0.75}
+      rds_add_ohm: {min: 0.0, max: 2.0}
+    ratings:
+      vds_max_v: 60.0
+      vgs_max_v: 20.0
+      id_max_a: 0.115
+      pd_w: 0.350
+      tj_max_c: 150.0
+
+  R224_100_5PCT:
+    family: resistor_chip
+    package: R_0805_2012Metric
+    nominal: 100.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+      temp_tt_ppm_per_c: 200.0
+      temp_type: random
+      aging_ta: {neg: 0.01, pos: 0.01, type: random}
+      other_to: {neg: 0.002, pos: 0.002, type: random}
+    ratings:
+      power_w: 0.125
+      voltage_v: 150.0
+
+  R403_220_5PCT:
+    family: resistor_chip
+    package: R_0805_2012Metric
+    nominal: 220.0
+    unit: ohm
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+      temp_tt_ppm_per_c: 200.0
+      temp_type: random
+      aging_ta: {neg: 0.01, pos: 0.01, type: random}
+      other_to: {neg: 0.002, pos: 0.002, type: random}
+    ratings:
+      power_w: 0.125
+      voltage_v: 150.0
+
+  F403_PTC_075A:
+    family: resistor_chip
+    package: R_1206_3216Metric
+    nominal: 0.250
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.50, type: random}
+    ratings:
+      i_hold_a: 0.75
+      i_trip_a: 1.50
+      voltage_v: 16.0
+      power_w: 0.80
+
+  SMBJ6_0A_D402:
+    family: diode_zener_tvs
+    package: D_SMB
+    nominal: 7.0
+    unit: V
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+    ratings:
+      vrwm_v: 6.0
+      vc_max_v: 10.3
+      ipp_max_a: 58.3
+      ppp_10_1000_w: 600.0
+      tj_max_c: 150.0

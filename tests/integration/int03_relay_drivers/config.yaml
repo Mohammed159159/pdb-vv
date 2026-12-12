@@ -1,0 +1,102 @@
+# CIR-INT03: 12V Servo & 5V Switched Relay Drivers Test Configuration
+target: int03_relay_drivers
+scope: integration
+subckt_name: INT03_RELAY_DRIVERS
+
+ports:
+  - V5_RAIL
+  - V12_BUCK
+  - RLY_LGRIP
+  - LGRIP_IN
+  - RELAY_PIN
+  - RELAY_IN
+  - V5_CTRL_IN
+  - V5_ARM_L
+  - GNDA
+  - GNDPWR
+
+fuse_resistances:
+  F402: "25m"
+  F403: "250m"
+
+device_rewrites:
+  Q201:
+    num_nodes: 3
+    pin_order: [2, 1, 0] # KiCad E,B,C -> PN2222A_TOL C,B,E
+    wrapper: PN2222A_TOL
+    prefix: X
+    params:
+      vbe_err: "0"
+  Q204:
+    num_nodes: 3
+    pin_order: [0, 1, 2] # KiCad C,B,E -> BC557_TOL C,B,E
+    wrapper: BC557_TOL
+    prefix: X
+    params:
+      vbe_err: "0"
+  Q401:
+    num_nodes: 3
+    pin_order: [2, 0, 1] # KiCad G,S,D -> NMOS_2N7002_TOL D,G,S
+    wrapper: NMOS_2N7002_TOL
+    prefix: X
+    params:
+      vth_err: "0"
+      rds_add: "1u"
+  D201:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> TVS_1_5KE15A_TOL A,K
+    wrapper: TVS_1_5KE15A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  D402:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SMBJ6_0A_TOL A,K
+    wrapper: SMBJ6_0A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  LED201:
+    num_nodes: 2
+    pin_order: [1, 0]
+    wrapper: LED_GREEN
+    prefix: D
+  LED401:
+    num_nodes: 2
+    pin_order: [1, 0]
+    wrapper: LED_GREEN
+    prefix: D
+  LED402:
+    num_nodes: 2
+    pin_order: [1, 0]
+    wrapper: LED_GREEN
+    prefix: D
+
+analytical:
+  v_lgrip_hi_1k: 4.460
+  v_lgrip_hi_10k: 4.850
+  v_lgrip_lo: 0.000
+  v_relay_in_on_1k: 0.013
+  i_relay_in_off_ua: 0.01
+  p_r227_ss: 0.02128
+  i_led401_ss: 0.0030
+
+wcca:
+  temperatures_c: [0.0, 25.0, 85.0]
+  mc_runs: 300
+  mc_seed: 42
+  top_k: 5
+  lgrip_parameters:
+    - {name: r211_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: r201_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: r231_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: r228_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: r234_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: r224_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: q201_vbe_err, nominal: 0.65, distribution: normal_3sigma, mode: offset, ti_neg: 0.10, ti_pos: 0.10, ti_type: random}
+    - {name: q204_vbe_err, nominal: 0.65, distribution: normal_3sigma, mode: offset, ti_neg: 0.10, ti_pos: 0.10, ti_type: random}
+  relay5v_parameters:
+    - {name: r403_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: r404_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
+    - {name: q401_vth_err, nominal: 1.75, distribution: normal_3sigma, mode: offset, abs_min: -0.75, abs_max: 0.75}
+    - {name: q401_rds_add, nominal: 1.0, distribution: uniform, mode: scale, abs_min: 0.0001, abs_max: 2.0}
