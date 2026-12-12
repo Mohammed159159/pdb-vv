@@ -9,3 +9,5 @@ acceptance:
   smbj20a_vbr_min: 22.0
   smbj20a_vbr_max: 24.5
   smbj20a_vc_max: 32.4
+  bat54s_vf_1ma_max: 0.40
+  bat54s_ir_25v_max: 5.0e-6

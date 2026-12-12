@@ -1,4 +1,4 @@
-* Tolerance-injectable wrappers for MM1Z12 (BZT52C12) and SMBJ20A
+* Tolerance-injectable wrappers for MM1Z12 (BZT52C12), SMBJ20A, and BAT54S
 * MM1Z12_TOL: Terminals A K; positive vz_err increases Zener clamp voltage V(K)-V(A).
 .subckt MM1Z12_TOL A K vz_err=0
 V_vz K K_int DC {vz_err}
@@ -10,3 +10,9 @@ Xcore A K_int BZT52C12
 R_open K K_int {if(open_fault>0.5, 1G, 1m)}
 Xcore A K_int SMBJ20A
 .ends SMBJ20A_TOL
+
+* BAT54S_TOL: Terminals A_LOW K_HIGH COM; positive vf_err increases clamp threshold on upper rail diode.
+.subckt BAT54S_TOL A_LOW K_HIGH COM vf_err=0
+V_vf COM_int COM DC {vf_err}
+Xcore A_LOW K_HIGH COM_int BAT54S
+.ends BAT54S_TOL

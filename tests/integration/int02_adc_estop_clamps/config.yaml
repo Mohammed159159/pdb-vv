@@ -1,0 +1,176 @@
+# CIR-INT02: ADC, Logic & E-Stop Clamp Conditioning Test Configuration
+target: int02_adc_estop_clamps
+scope: integration
+subckt_name: INT02_ADC_ESTOP_CLAMPS
+
+ports:
+  - V48_ACT
+  - V19_BUS
+  - ESTOP_LOOP
+  - V5_RAIL
+  - V3V3_RAIL
+  - VSNS_48I
+  - VSNS_12I
+  - VSNS_19I
+  - VSNS_5I
+  - BTN_IN
+  - BUS_VOLTAGE
+  - ESTOP_OK
+  - ADC_V19
+  - ADC_V5
+  - ACT_I
+  - V12_I
+  - V19_I
+  - V5_I
+  - NTC_48V
+  - ON_OFF_BTN
+  - GNDA
+  - GNDPWR
+
+device_rewrites:
+  D104:
+    num_nodes: 3
+    pin_order: [0, 1, 2] # KiCad 1=A_low, 2=K_high, 3=COM -> BAT54S_TOL A_LOW K_HIGH COM
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  TH101:
+    num_nodes: 2
+    pin_order: [0, 1]
+    wrapper: NTC_10K_B3950
+    prefix: X
+    params:
+      r25_scale: "1.0"
+  LED101:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad 1=K, 2=A -> SPICE Diode A,K
+    wrapper: LED_GREEN
+    prefix: D
+
+analytical:
+  gain_bus_v: 0.047619
+  gain_act_i: 0.500000
+  gain_v12_i: 0.666667
+  gain_v19_i: 0.666667
+  gain_v5_i: 0.500000
+  gain_adcv19: 0.107143
+  gain_adcv5: 0.500000
+  gain_estop_ok: 0.232558
+  v_ntc_25c: 1.6500
+  v_ntc_85c: 0.3235
+  p_r111_54v6: 0.1258
+  fc_bus_v: 167.11
+  fc_act_i: 31.83
+  fc_v12_i: 2387.32
+  fc_v19_i: 238.73
+  fc_v5_i: 31.83
+  fc_adcv19: 148.55
+  fc_adcv5: 318.31
+  fc_estop_ok: 207.39
+
+wcca:
+  temperatures_c: [0.0, 25.0, 85.0]
+  mc_runs: 300
+  mc_seed: 42
+  top_k: 5
+  bus_v_parameters:
+    - name: r109_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r110_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: d104_vf_err
+      nominal: 0.27
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+  estop_parameters:
+    - name: r204_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r210_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+  adcv19_parameters:
+    - name: r307_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r308_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
