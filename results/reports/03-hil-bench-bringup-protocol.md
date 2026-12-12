@@ -40,17 +40,6 @@ Perform only on an engineering qualification unit with current-limited supplies 
 
 ---
 
-## 4. Mandatory & Recommended Hardware ECO Checklist (From Slices 1–6)
+## 4. Recommendations and ECO tracking
 
-| ECO ID | Severity | Slice | Finding & Quantitative Evidence | Recommended Hardware / BOM Remediation | Bench Sign-Off |
-| :--- | :---: | :---: | :--- | :--- | :---: |
-| **`ECO-01`** | **HIGH** | 1 | `Q301`/`Q303` (`IRF4905`, `-55 V`) hit **`49.20 V`** (`89.5%` AMR) under `54.6 V` buck short (`FLT-01`) | Swap `Q301`, `Q303` to **`IRF9540N` (`-100 V`)** + small TO-220 heatsink (`~1.05–1.4 W` @ `85 °C`) or `-100 V` `Q <= 30 mΩ` MOSFET | `[ ]` Verified |
-| **`ECO-02`** | **HIGH** | 1 | `R319/R327` (`0.56 W`) and `R320/R328` (`0.30 W`) exceed `0805` `0.125 W` rating by **`240–448%`** under sustained `54.6 V` `FLT-01` | Upgrade `R319/R327` to `>= 1 W` (`2512` / series pair) and `R320/R328` to `>= 0.5 W`, OR replace clamp stage with zener-limited gate drive | `[ ]` Verified |
-| **`ECO-03`** | **HIGH** | 1 | Jetson OVP Option 1 EOL WCCA spans **`[18.65, 20.96] V`** (breaches `20.0 V` Jetson AMR & `< 19.0 V` nuisance gate) | Change `R315–R317` to **`0.1%` resistors**, `TL431A` (`±0.5%`), or add positive-feedback hysteresis + target `Vtrip ≈ 19.55 V` | `[ ]` Verified |
-| **`ECO-04`** | **HIGH** | 2, 6 | Missing external clamp on `ESTOP_OK` (`GPIO15`: **`3.95 V`** @ `25 V` `FLT-03`) & `ADC_V19` (`GPIO6`: **`3.95 V`** @ `54.6 V`) | Add **`BAT54S`** dual Schottky clamps (`A=GNDA`, `K=3.3V`, `COM=signal`) on `ESTOP_OK` & `ADC_V19`; verified zero `3.3V` pump (`<= 3.30 V`) in `CIR-SYS03` | `[ ]` Verified |
-| **`ECO-05`** | **HIGH** | 4 | `D501` (`1N4730A`, `1.0 W`) dissipates **`6.4–10.5 W`** (`4.97 W` blind spot at `0.95*Itrip`) vs `F501` (`0.5 A` PTC) under `FLT-05` | Upgrade `D501` to **`5 W` Zener (`1N5335B`)** or active **SCR crowbar**, AND verify **`>= 16 V`** rating on `C501`/`C503` tantalum (`50%` V rule) | `[ ]` Verified |
-| **`ECO-06`** | **MED** | 2, 5 | `R111` (`22k 1206`) dissipates **`0.1261 W`** (`50.4%` > `50%` derating limit) at `54.6 V` | Change `R111` to **`27 kΩ` or `33 kΩ` `1206`** (drops power to `<= 0.102 W` `<= 41%`) or `0.5 W`-rated `1206` | `[ ]` Verified |
-| **`ECO-07`** | **MED** | 5 | `FLT-08b` inductive arm release (`32–60 A`) drives `48V_LARM_FUSED` to **`104.6–107.5 V`** (`SMCJ58A` clamp) exceeding `60 V` motor spec (`GAP-A-04`) | Confirm motor drivers are `>= 100 V` rated OR lower TVS clamping / add local `48V_LARM`/`48V_RARM` snubber capacitance downstream of `J107–J110` | `[ ]` Verified |
-| **`ECO-08`** | **MED** | 6 | Negative `GNDPWR` bounce of **`-1.0 V`** vs `GNDA` falsely turns ON `Q201` (`LGRIP_IN = 4.52 V`, `CIR-SYS01`) | Keep `NT101` wide/short (`<= 5 mΩ + 5 nH`, keeping `60 A` drop `<= 0.33 V`) on PCB layout, or add series/shunt noise immunity on `GPIO11–13` | `[ ]` Verified |
-| **`ECO-09`** | **LOW** | 6 | Separate `3.3 V` domain skew (`SEQ5`/`SEQ6`) injects **`2.18 mA` total** (`~0.55 mA`/pin) through pull-ups into unpowered ESP32 | Tie `ESP32` `3.3 V` enable to PDB `3.3V` `PGOOD` or power `ESP32` from the same `3.3V` domain if simultaneous sequencing is required | `[ ]` Verified |
-| **`ECO-10`** | **LOW** | 1 | Schematic cleanliness (`GAP-C-04`): `ON_OFF_BTN` stray label in `ESTOP_ONOFF.kicad_sch` + stale BOM/ERC PDF | Delete stray dangling `ON_OFF_BTN` global label and regenerate KiCad BOM/ERC/Safety report upon next hardware release | `[ ]` Verified |
+The prioritized recommendations, ECO dispositions, and closure checks are maintained in the single-source-of-truth [04 — Recommendations and ECO Action Register](04-recommendations.md). This report retains the staged bring-up and safe bench fault-injection procedures referenced by that register.

@@ -27,6 +27,7 @@ Consistent IDs allow `scripts/build_reports.py` to audit `100%` requirement cove
   - **`A`** — Closed-form analytical hand equations, datasheet SOA / $P_{PP}(t_p)$ / $I^2t$ curve checks, IPC-2152/2221C math
   - **`I`** — Schematic, ERC, BOM, netlist, footprint pinout (`Sim.Pins` and physical), and PCB layout inspection
   - **`T`** — Physical Hardware-in-the-Loop (HIL) bench testing ([03-hil-bench-bringup-protocol.md](../../results/reports/03-hil-bench-bringup-protocol.md))
+  - **Corrective actions / closure:** Track recommended mitigations and ECO closeout evidence in the canonical [04-recommendations.md](../../results/reports/04-recommendations.md).
 
 ---
 
