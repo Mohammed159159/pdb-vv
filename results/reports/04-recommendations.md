@@ -24,7 +24,7 @@ The `HIGH`, `MED`, and `LOW` priorities for ECO-01–ECO-10 are transferred from
 | [ECO-10](#eco-10) — Schematic / artifact cleanup | LOW | Not a test result | `GAP-C-04`; dangling label, library-symbol mismatches, stale release artifacts | Resolve the gap-register items and regenerate sign-off artifacts before schematic release. | [ ] Verified |
 | [Additional — INT01 C301](#additional-int01-c301) | Not assigned | CHECK / unassigned | `FLT-01`; `C301` is `35 V` rated and the audit flags the `54.6 V` fault, but no terminal peak is reported | Measure the `C301` terminal voltage through `FLT-01` and disposition against the rating. | Not assigned |
 | [Additional — INT02 FLT-09](#additional-int02-flt-09) | Not assigned | FLAG | `REQ-SAFE-SENS-03`, `FLT-09`; pin reaches `3.9147 V` | Investigate the open-ground / mux path and verify every affected pin. | Not assigned |
-| [Additional — INT02 R109](#additional-int02-flt-04-r109) | Not assigned | PASS (pulse) / CHECK | `FLT-04`; `R109` sees a reported `94 V` pulse and `0.041 W` | Verify pulse duration/energy against the part's manufacturer rating. | Not assigned |
+| [Additional — INT02 R109](#additional-int02-flt-04-r109) | Not assigned | CHECK (pulse evidence unavailable) | `FLT-04`; current harness does not measure R109 pulse stress | Add traceable waveform and installed-part rating evidence before disposition. | Not assigned |
 | [Additional — INT04](#additional-int04) | Not assigned | PASS with FLAG / thermal prerequisite | `REQ-FUNC-3V3-01`; `F501` output is `3.1235 V` at `500 mA`; `U501` thermal path is conditional | Confirm the `500 mA` load requirement; if required, close rail-drop and thermal-path checks without bypassing protection. | Not assigned |
 | [Additional — INT05](#additional-int05) | Not assigned | FLAG / FAIL | `REQ-FUNC-48V-02`, `REQ-SAFE-48V-03`; EOL peaking is `3.4678 dB` | Re-evaluate damping across the stated range and EOL corners. | Not assigned |
 
@@ -158,7 +158,7 @@ For PTC coordination, compare extracted fault `I(t)` / `I²t` against manufactur
 
 **R109 pulse-stress check**
 
-**Trace:** Report 02 marks `R109` as **PASS (pulse) / CHECK**. It reports `0.041 W` at the `94 V` `FLT-04` condition and notes that the pulse is below a nominal `0.5 W` pulse rating. Confirm the actual pulse duration, energy, repetition, and working voltage against the installed resistor's manufacturer limits; peak power alone is not sufficient to close a pulse-rating check.
+**Trace:** Report 02's generated entry previously marked `R109` **PASS (pulse) / CHECK** with a `FLT-04` pulse-power figure, but the current INT02 harness does not record R109 terminal voltage, current, or pulse duration, and no installed part MPN/pulse-rating source is linked. Treat the prior pulse value and PASS assertion as unverified; keep this item open. The existing harness only records pin voltage and ESD current for `FLT-04`.
 
 **Close when:** the `FLT-04` waveform is matched to the specific resistor's pulse/working-voltage limits and the check is documented as pass or escalated to a design action.
 
@@ -170,7 +170,7 @@ For PTC coordination, compare extracted fault `I(t)` / `I²t` against manufactur
 
 **Trace:** `REQ-FUNC-3V3-01` (**PASS with FLAG**). At the specified `500 mA` step, the reported post-`F501` output is `3.1235 V`, below the stated `3.20 V` lower window. The report labels this a flag, not a failed requirement. The reported PTC clearing time is `0.56–4.24 s`. Confirm whether `500 mA` is a required load or only a stress case. If required, review the protection/distribution so the rail meets its limit without bypassing protection and assess clearing with manufacturer data. If it is not required, resolve the requirement/test envelope through the normal review process. Keep the separate `REQ-SAFE-3V3-02` / `FLT-05` crowbar failure under ECO-05.
 
-**U501 thermal path:** Report 02 estimates `0.851 W` dissipation at `5.2 V`, `500 mA`, and `85 °C` and calls for PCB tab copper with thermal resistance `<=29 °C/W`; it notes the actual PDB draw is about `100 mA`. If `500 mA` is a required operating/stress point, include that thermal path in the design review and verify it. If it is not required, document the approved load envelope rather than treating the stress case as a board operating requirement.
+**U501 thermal path:** Report 02 estimates `0.851 W` dissipation at `5.2 V`, `500 mA`, and `85 °C` and calls for PCB tab copper with thermal resistance `<=29 °C/W`; the prior audit text cited a `~100 mA` PDB draw, but no board load budget is linked here to confirm that figure. If `500 mA` is a required operating/stress point, include that thermal path in the design review and verify it. If it is not required, document the approved load envelope rather than treating the stress case as a board operating requirement.
 
 Report 03 §2 step 1 describes the idle bring-up check only; it does not define a `500 mA` bench procedure. If that load is required, define and approve the applicable hardware test before running it.
 
