@@ -28,3 +28,9 @@ Xcore A K_int TVS_1_5KE15A
 R_open K K_int {if(open_fault>0.5, 1G, 1m)}
 Xcore A K_int SMBJ6_0A
 .ends SMBJ6_0A_TOL
+
+* SMCJ58A_TOL: Terminals A K; open_fault=1 injects 1G open failure mode (latent TVS open).
+.subckt SMCJ58A_TOL A K open_fault=0
+R_open K K_int {if(open_fault>0.5, 1G, 1m)}
+Xcore A K_int SMCJ58A
+.ends SMCJ58A_TOL

@@ -1,0 +1,21 @@
+metric,analytical,spice,pct_diff,limit,status
+p_r111_54v6,0.12576,0.12606,0.24%,<= 0.125 W (50% 1206),FAIL_DERATING (>0.125W)
+i_d103_54v6_ua,0.5460,0.5464,0.08%,< 5.0 uA,PASS
+i_d101_54v6_ua,0.5460,0.5464,0.08%,< 5.0 uA,PASS
+i_d102_54v6_ua,0.5460,0.5464,0.08%,< 5.0 uA,PASS
+lc_peak_db_nom_250n_50m,zeta=1.55,-0.0000,—,< 3.0 dB (zeta>0.5),PASS
+z_out_max_nom_250n_50m,f=10Hz,0.02510,—,info (Ohm),INFO
+lc_peak_db_nom_100n_50m,zeta=2.45,-0.0000,—,< 3.0 dB (zeta>0.5),PASS
+z_out_max_nom_100n_50m,f=10Hz,0.02510,—,info (Ohm),INFO
+lc_peak_db_nom_500n_50m,zeta=1.09,-0.0000,—,< 3.0 dB (zeta>0.5),PASS
+z_out_max_nom_500n_50m,f=10Hz,0.02510,—,info (Ohm),INFO
+lc_peak_db_esr150m_250n,zeta=3.10,-0.0001,—,< 3.0 dB (zeta>0.5),PASS
+z_out_max_esr150m_250n,f=81752Hz,0.06657,—,info (Ohm),INFO
+lc_peak_db_lowesr_20m_250n,zeta=0.62,0.7771,—,< 3.0 dB (zeta>0.5),PASS
+z_out_max_lowesr_20m_250n,f=10292Hz,0.01825,—,info (Ohm),INFO
+lc_peak_db_lowesr_20m_500n,zeta=0.44,2.6553,—,< 3.0 dB (zeta>0.5),FLAG_LOW_ZETA (<0.5)
+z_out_max_lowesr_20m_500n,f=7286Hz,0.03148,—,info (Ohm),INFO
+lc_peak_db_dryout_250n,zeta=4.77,3.4678,—,< 3.0 dB (zeta>0.5),FAIL_PEAKING (>=3dB)
+z_out_max_dryout_250n,f=74989Hz,0.17225,—,info (Ohm),INFO
+lc_peak_db_dryout_500n,zeta=3.37,2.2695,—,< 3.0 dB (zeta>0.5),PASS
+z_out_max_dryout_500n,f=53088Hz,0.20335,—,info (Ohm),INFO

@@ -41,3 +41,13 @@ Generated automatically by `scripts/build_reports.py` from `results/metrics/*.cs
 | `REQ-SAFE-12V-02` | Cold-beta / hot-leakage BJT driver WCCA (`0/25/85 °C`) | `CIR-INT03` | `S+A` | `>= 4.20 V` | — | See `REQ-FUNC-12V-01` WCCA | — | **PASS** | `results/metrics/int03_wcca.csv` |
 | `REQ-SAFE-5V-01` | `Q401` boot/High-Z OFF leakage (`< 10 uA`) | `CIR-INT03` | `S+A` | `< 10 uA` | — | `I_Q401 max=0.2046 uA` | — | **PASS** | `results/metrics/int03_flt.csv` |
 | `REQ-SAFE-5V-02` | `FLT-07` `50 mOhm` `5V_ARM_L` short trips `F403` (`0.75 A` PTC) selectively | `CIR-INT03` | `S+A` | `~14.3 A` | — | `I_pk=14.29 A, I2t=0.9794 A2s` | — | **PASS** | `results/metrics/int03_flt.csv` |
+
+## Slice 5 (`CIR-INT05`: `int05_48v_hotplug_tvs` + `SMCJ58A` Unit Qual)
+
+| Req ID | Requirement Summary | Block | Method | Analytical Nom | SPICE Nom (Δ%) | Worst-Case / Fault Result | Derating / Limit | Status | Evidence |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `REQ-FUNC-48V-01` | `48V` quiescent `R111` power & `D101–D103` standoff leakage at `54.6 V` | `CIR-INT05` | `S+A` | `0.1258 W` / `0.546 uA` | `0.12606 W` (`0.24%`) / `0.5464 uA` (`0.08%`) | `P_R111 = 0.12606 W` | `<= 0.125 W` (`50%` 1206), `< 5 uA` | **FLAG (`R111 > 50%` P, `TVS PASS`)** | `results/metrics/int05_nom.csv` |
+| `REQ-FUNC-48V-02` | Input LC damping (`zeta > 0.5`, peaking `< 3 dB`) across `100–500 nH` | `CIR-INT05` | `S+A` | `zeta=1.55` nom (`0.44` low-ESR) | `-0.0000 dB` nom | Low-ESR `2.6553 dB`; Dry-out `3.4678 dB` | `< 3.0 dB`, `zeta > 0.5` | **FLAG (`Low-ESR zeta=0.44, Dry-out FAIL`)** | `results/plots/int05_ac_impedance.svg` |
+| `REQ-SAFE-48V-01` | `FLT-08a` XT90-S hot-plug (`54.6 V`, `1 us`) into discharged bulk bank | `CIR-INT05` | `S+A` | `<= 80.0 V` | — | `Vpk = 58.782 V`, `I_inrush = 1143.12 A` | `<= 80 V` (`100 V` cap 80%) | **PASS (use XT90-S precharge)** | `results/plots/int05_hotplug_surge.svg` |
+| `REQ-SAFE-48V-02` | `FLT-08b` `60 A / 32 A` arm release across `J107–J110` (`D101–D103` `Ppp <= 65%`) | `CIR-INT05` | `S+A` | `<= 65% Ppp` | — | `32A 5uH`: `V_larm=107.522 V`, `P_D101=3393.396 W`; `60A 5uH`: `3066.506 W` | `<= 15100.7 W` (`65% Ppp`), `GAP-A-04 60V` | **PASS TVS / FLAG `GAP-A-04` (`>60 V`)** | `results/metrics/int05_flt.csv` |
+| `REQ-SAFE-48V-03` | `R111` derating & `C103/C109` Al-Elec dry-out (`C*0.3`, `ESR*10`) | `CIR-INT05` | `S+A` | `0.1258 W` / `< 3 dB` | `0.12606 W` | Dry-out peak `3.4678 dB` at `75 kHz` (`MLCC` resonance) | `<= 0.125 W`, `< 3 dB` | **FAIL (`R111` & Dry-out Peaking)** | `results/metrics/int05_nom.csv` |

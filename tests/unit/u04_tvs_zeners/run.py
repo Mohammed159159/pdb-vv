@@ -15,13 +15,14 @@ def run() -> bool:
     cfg = yaml.safe_load((Path(__file__).parent / "config.yaml").read_text(encoding="utf-8"))
     acc = cfg["acceptance"]
 
-    deck = """* TC-U04-QUAL (Slice 1+2): MM1Z12, SMBJ20A & BAT54S Qualification @ 25 C
+    deck = """* TC-U04-QUAL (Slice 1+2+3+5): MM1Z12, SMBJ20A, BAT54S, 1.5KE15A, SMBJ6.0A & SMCJ58A Qualification @ 25 C
 .include "sim/options/default_trap.inc"
 .include "models/vendor/MM1Z12.lib"
 .include "models/vendor/SMBJ20A.lib"
 .include "models/vendor/BAT54S.lib"
 .include "models/vendor/1_5KE15A.lib"
 .include "models/vendor/SMBJ6_0A.lib"
+.include "models/vendor/SMCJ58A.lib"
 .include "models/wrappers/zener_tol.sub"
 .temp 25.0
 
@@ -54,6 +55,12 @@ X_15k 0 K_15K TVS_1_5KE15A_TOL open_fault=0
 I_6v0 0 K_6V0 DC 1m
 X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
 
+* 5. SMCJ58A (48V rail TVS): 58V standoff leakage & breakdown/clamping
+V_58a K_58A_V 0 DC 58
+X_58a_v 0 K_58A_V SMCJ58A_TOL open_fault=0
+I_58a 0 K_58A DC 1m
+X_58a 0 K_58A SMCJ58A_TOL open_fault=0
+
 .control
   unset askquit
   option numdgt=7
@@ -70,7 +77,9 @@ X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
   let bat_ir_25v = abs(i(V_b_rev))
   let vbr_15k = v(K_15K)
   let vbr_6v0 = v(K_6V0)
-  print vz_5ma ir_20v vbr_1ma bat_vf_lo_1ma bat_vf_hi_1ma bat_ir_25v vbr_15k vbr_6v0
+  let ir_58v = abs(i(V_58a))
+  let vbr_58a = v(K_58A)
+  print vz_5ma ir_20v vbr_1ma bat_vf_lo_1ma bat_vf_hi_1ma bat_ir_25v vbr_15k vbr_6v0 ir_58v vbr_58a
 
   alter I_z = 0.7m
   alter I_tvs = 18.6
@@ -78,6 +87,7 @@ X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
   alter I_hi = 10m
   alter I_15k = 71.0
   alter I_6v0 = 58.3
+  alter I_58a = 16.0
   op
   if $sim_status = 1
     quit 1
@@ -88,7 +98,8 @@ X_6v0 0 K_6V0 SMBJ6_0A_TOL open_fault=0
   let bat_vf_hi_10ma = v(COM_HI)
   let vc_15k = v(K_15K)
   let vc_6v0 = v(K_6V0)
-  print vz_0p7ma vc_18p6a bat_vf_lo_10ma bat_vf_hi_10ma vc_15k vc_6v0
+  let vc_58a = v(K_58A)
+  print vz_0p7ma vc_18p6a bat_vf_lo_10ma bat_vf_hi_10ma vc_15k vc_6v0 vc_58a
   quit 0
 .endc
 .end
@@ -144,6 +155,9 @@ R_nc2 A_NC 0 100Meg
     vc_15k = m["vc_15k"]
     vbr_6v0 = m["vbr_6v0"]
     vc_6v0 = m["vc_6v0"]
+    ir_58v = m["ir_58v"]
+    vbr_58a = m["vbr_58a"]
+    vc_58a = m["vc_58a"]
 
     ok = (
         acc["mm1z12_min"] <= vz_5ma <= acc["mm1z12_max"]
@@ -159,6 +173,9 @@ R_nc2 A_NC 0 100Meg
         and vc_15k <= acc["tvs15ke15a_vc_max"]
         and acc["smbj6a_vbr_min"] <= vbr_6v0 <= acc["smbj6a_vbr_max"]
         and vc_6v0 <= acc["smbj6a_vc_max"]
+        and ir_58v <= acc["smcj58a_ir_max"]
+        and acc["smcj58a_vbr_min"] <= vbr_58a <= acc["smcj58a_vbr_max"]
+        and vc_58a <= acc["smcj58a_vc_max"]
     )
 
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
@@ -181,9 +198,13 @@ R_nc2 A_NC 0 100Meg
         w.writerow(["1.5KE15A", "Vc_71A_V", f"{vc_15k:.4f}", f"<= {acc['tvs15ke15a_vc_max']}", "PASS" if vc_15k <= acc["tvs15ke15a_vc_max"] else "FAIL"])
         w.writerow(["SMBJ6.0A", "Vbr_1mA_V", f"{vbr_6v0:.4f}", f"[{acc['smbj6a_vbr_min']}, {acc['smbj6a_vbr_max']}]", "PASS" if acc["smbj6a_vbr_min"] <= vbr_6v0 <= acc["smbj6a_vbr_max"] else "FAIL"])
         w.writerow(["SMBJ6.0A", "Vc_58p3A_V", f"{vc_6v0:.4f}", f"<= {acc['smbj6a_vc_max']}", "PASS" if vc_6v0 <= acc["smbj6a_vc_max"] else "FAIL"])
+        w.writerow(["SMCJ58A", "Ir_58V_A", f"{ir_58v:.4e}", f"<= {acc['smcj58a_ir_max']}", "PASS" if ir_58v <= acc["smcj58a_ir_max"] else "FAIL"])
+        w.writerow(["SMCJ58A", "Vbr_1mA_V", f"{vbr_58a:.4f}", f"[{acc['smcj58a_vbr_min']}, {acc['smcj58a_vbr_max']}]", "PASS" if acc["smcj58a_vbr_min"] <= vbr_58a <= acc["smcj58a_vbr_max"] else "FAIL"])
+        w.writerow(["SMCJ58A", "Vc_16A_V", f"{vc_58a:.4f}", f"<= {acc['smcj58a_vc_max']}", "PASS" if vc_58a <= acc["smcj58a_vc_max"] else "FAIL"])
 
     print(f"u04 MM1Z12 : Vz(5mA)={vz_5ma:.3f} V, Vz(0.7mA)={vz_0p7:.3f} V")
     print(f"u04 SMBJ20A: Ir(20V)={ir_20v*1e6:.3f} uA, Vbr(1mA)={vbr:.3f} V, Vc(18.6A)={vc:.3f} V")
     print(f"u04 BAT54S : Vf_lo(1mA/10mA)={vf_lo_1:.3f}/{vf_lo_10:.3f} V, Vf_hi(1mA/10mA)={vf_hi_1:.3f}/{vf_hi_10:.3f} V, @85C={vf_hi_85:.3f} V, Ir(25V)={bat_ir*1e6:.3f} uA")
     print(f"u04 1.5KE15A: Vbr={vbr_15k:.3f} V, Vc(71A)={vc_15k:.3f} V | SMBJ6.0A: Vbr={vbr_6v0:.3f} V, Vc(58.3A)={vc_6v0:.3f} V")
+    print(f"u04 SMCJ58A : Ir(58V)={ir_58v*1e6:.3f} uA, Vbr(1mA)={vbr_58a:.3f} V, Vc(16A)={vc_58a:.3f} V")
     return ok

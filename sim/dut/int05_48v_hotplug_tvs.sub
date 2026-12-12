@@ -1,0 +1,25 @@
+* Auto-generated DUT subcircuit from circuits/integration/int05_48v_hotplug_tvs/int05_48v_hotplug_tvs.kicad_sch
+.subckt INT05_48V_HOTPLUG_TVS V48_BATTERY V48_ACTUATOR V48_LARM_FUSED V48_RARM_FUSED GNDPWR c105_scale=1.0 c110_scale=1.0 c111_scale=1.0 c106_scale=1.0 c112_scale=1.0 r111_scale=1.0 d101_open_fault=0 d102_open_fault=0 u104_r=0.1m c103_scale=1.0 c103_esr=50m d103_open_fault=0 c104_scale=1.0 c109_scale=1.0 c109_esr=50m f101_r=2m f102_r=2m l101_scale=1.0 u102_r=0.1m l102_scale=1.0 u101_r=0.1m
+  C105 V48_ACTUATOR GNDPWR {4.7u * c105_scale}
+  C110 V48_ACTUATOR GNDPWR {4.7u * c110_scale}
+  C111 V48_ACTUATOR GNDPWR {4.7u * c111_scale}
+  C106 V48_ACTUATOR GNDPWR {100n * c106_scale}
+  C112 V48_ACTUATOR GNDPWR {100n * c112_scale}
+  R111 V48_ACTUATOR N_LED101_A {22k * r111_scale}
+  D_LED101 N_LED101_A GNDPWR LED_GREEN
+  X_D101 GNDPWR V48_LARM_FUSED SMCJ58A_TOL open_fault={d101_open_fault}
+  X_D102 GNDPWR V48_RARM_FUSED SMCJ58A_TOL open_fault={d102_open_fault}
+  R_U104 V48_BATTERY V48_ACTUATOR {u104_r}
+  R_esr_C103 V48_ACTUATOR C103_esr_int {c103_esr}
+  C103 C103_esr_int GNDPWR {470u * c103_scale}
+  X_D103 GNDPWR V48_ACTUATOR SMCJ58A_TOL open_fault={d103_open_fault}
+  C104 V48_ACTUATOR GNDPWR {4.7u * c104_scale}
+  R_esr_C109 V48_ACTUATOR C109_esr_int {c109_esr}
+  C109 C109_esr_int GNDPWR {470u * c109_scale}
+  R_F101 N_LARM_FUSE V48_LARM_FUSED {f101_r}
+  R_F102 N_RARM_FUSE V48_RARM_FUSED {f102_r}
+  L101 N_LARM_PRE N_LARM_FUSE {100n * l101_scale}
+  R_U102 V48_ACTUATOR N_RARM_PRE {u102_r}
+  L102 N_RARM_PRE N_RARM_FUSE {100n * l102_scale}
+  R_U101 V48_ACTUATOR N_LARM_PRE {u101_r}
+.ends INT05_48V_HOTPLUG_TVS

@@ -17,3 +17,7 @@ acceptance:
   smbj6a_vbr_min: 6.67
   smbj6a_vbr_max: 7.37
   smbj6a_vc_max: 10.3
+  smcj58a_ir_max: 5.0e-6
+  smcj58a_vbr_min: 64.4
+  smcj58a_vbr_max: 71.2
+  smcj58a_vc_max: 93.6

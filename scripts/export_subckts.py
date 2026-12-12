@@ -168,8 +168,8 @@ def export_target(scope: str, target: str) -> Path:
             body_lines.append(line_out)
             continue
 
-        # Handle R / C passives: auto-parameterize and optionally inject ESR
-        if ref[0].upper() in {"R", "C"} and len(tokens) >= 4:
+        # Handle R / C / L passives: auto-parameterize and optionally inject ESR
+        if ref[0].upper() in {"R", "C", "L"} and len(tokens) >= 4:
             n1, n2 = _clean_net(tokens[1], ports_set), _clean_net(tokens[2], ports_set)
             seen_nets.update([n1, n2])
             val_str = sanitize_passive_value(" ".join(tokens[3:]))

@@ -508,3 +508,47 @@ parts:
       ipp_max_a: 58.3
       ppp_10_1000_w: 600.0
       tj_max_c: 150.0
+
+  # --- Slice 5 48V Hot-Plug, LC Filter & TVS Clamping (CIR-INT05) ---
+  SMCJ58A_D103:
+    family: diode_zener_tvs
+    package: D_SMC
+    nominal: 67.8
+    unit: V
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random} # 64.4..71.2 V @ 1 mA
+    ratings:
+      vrwm_v: 58.0
+      ir_max_a: 5.0e-6
+      vc_max_v: 93.6
+      ipp_max_a: 16.0
+      ppp_10_1000_w: 1500.0
+      tj_max_c: 150.0
+
+  C103_470U_100V:
+    family: capacitor_electrolytic
+    package: CP_Radial_D18.0mm_P7.50mm
+    nominal: 470.0e-6
+    unit: F
+    distribution: uniform
+    esr_ohm: {nom: 0.050, min: 0.020, max: 0.150, dry_out: 0.500}
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+      aging_ta: {neg: 0.15, pos: 0.0, type: bias}
+      dry_out_to: {neg: 0.70, pos: 0.0, type: bias} # C * 0.3, ESR * 10
+    ratings:
+      voltage_v: 100.0
+      ripple_current_a: 2.2
+
+  C104_4U7_100V:
+    family: capacitor_mlcc
+    package: C_1210_3225Metric
+    nominal: 4.7e-6
+    unit: F
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.10, pos: 0.10, type: random}
+      dc_bias_to: {neg: 0.45, pos: 0.0, type: bias} # Class II X7R DC-bias loss @ 54.6 V
+    ratings:
+      voltage_v: 100.0

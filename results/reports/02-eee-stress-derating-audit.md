@@ -38,3 +38,13 @@ Per `ECSS 5.3.2g–h`, protection components must maintain full derating during 
 | `Q401` | `2N7002` | NMOS / SOT-23 | `60 V`, `0.35 W` | `48.0 V`, `0.23 W` | `5 V` PU: `P=0.06 mW` | `< 0.1%` P | **PASS** | Pulls `RELAY_IN <= 0.02 V` ON; zero boot leakage |
 | `R227`, `R405/406` | `4.7k` / `1k` | Resistor / `0805` | `0.125 W` | `0.0625 W` | `R227=21.3 mW`; `R405=9.0 mW` | `17.0%` P | **PASS** | Well inside `50%` power budget |
 | `D201`, `D402` | `1.5KE15A`, `SMBJ6.0A` | TVS / DO-201, SMB | `1500 W` / `600 W` | `65% Ppp` | Standoff leakage `< 1 uA` nom | `< 1%` | **PASS** | Protect `12 V` & `5 V` rails cleanly |
+
+## Slice 5 (`CIR-INT05`: 48 V Power Entry, LC Filter & `SMCJ58A` TVS)
+
+| RefDes | Part / Value | Class / Package | Rated Max (AMR) | Derated Limit | Worst-Case Stress (SS / Fault) | Load Ratio | Status | Engineering Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| `R111` | `22k` (`48V` LED) | Resistor / `1206` | `0.250 W`, `200 V` | `0.125 W`, `160 V` | SS @ `54.6 V`: **`0.12606 W`** | **`50.4%` P** | **FAIL (`SS > 50%`)** | Exceeds `0.125 W` `50%` 1206 limit at 13S full charge (`54.6 V`); change to `27k–33k` or `0.5 W` `1206` |
+| `D101`, `D102` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{RWM}$, `1500 W` (10/1000us) | `65% Ppp(tp)`, `< 5 uA` @ `58 V` | SS `54.6 V`: `0.55 uA`; `FLT-08b` `5uH`: **`3393 W`**, `Vpk=107.5 V` | **`22.6%` short-Ppp** | **PASS TVS / FLAG `GAP-A-04`** | TVS pulse rating safe for short stall-release pulses, but `~105–107 V` clamp exceeds `60 V` motor bus limit (`GAP-A-04`) |
+| `D103` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{RWM}$, `1500 W` | `65% Ppp(tp)` | SS `54.6 V`: `0.55 uA`; `FLT-08a` `58.782 V`, `0.02 W` | `< 1%` | **PASS** | Buffered by `C103`/`C109` bulk bank; stays silent under nominal & XT90-S hot-plug |
+| `C103`, `C109` | `470uF 100V` | Al-Elec / Radial | `100 V` | `80.0 V` | SS `54.6 V`; `FLT-08a` `58.782 V` | `58.8%` V | **PASS (Dry-Out FLAG)** | Voltage derating passes; EOL dry-out (`C*0.3`, `ESR*10`) yields `3.47 dB` MLCC resonance peaking at `75 kHz` |
+| `C104–106`, `C110–112` | `4.7uF`, `100nF` `100V` | MLCC / `1210`/`0805` | `100 V` | `70.0 V` | SS `54.6 V`; `FLT-08a` `58.8 V` | `58.8%` V | **PASS** | Satisfies `70%` MLCC voltage derating (`<= 70 V`) under both SS and hot-plug |
