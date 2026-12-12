@@ -88,12 +88,14 @@ Use the standard three-step WCCA workflow instead:
 3. **Screened Full-Factorial ($2^k$) + Monte Carlo:** Only run all combinations ($2^k$) on the top $k \le 5$ dominant parameters ($2^5 = 32$ runs) to catch nonlinear interactions, then run 200–500 Monte Carlo iterations to characterize realistic statistical spread.
 
 ### Results
-Finally, I should have a results folder with documents for industry/research deliverables and bench correlation, packaging the findings into four traceable artifacts (mirroring formal PDR/CDR hardware verification reports): \[[1](https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/TOR-2013-00297.pdf), [2](https://arxiv.org/html/2610.38201v1)]
+The `results/reports/` directory contains four traceable verification reports, mirroring formal PDR/CDR hardware deliverables: \[[1](https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/TOR-2013-00297.pdf), [2](https://arxiv.org/html/2610.38201v1)]
 
-1. **Requirements Traceability & WCCA Compliance Matrix:** Maps each safety requirement ID to analytical equations, ngspice `.kicad_sch` testbench files, nominal/EVA-min/EVA-max values, and Pass/Fail margins. \[[1](https://aerospace.org/sites/default/files/maiw/TOR-2012(8960)-4_RevA.pdf), [2](https://ace.ucv.ro/sintes12/SINTES12_2005/ELECTRONICS/E18.PDF)]
-2. **EEE Stress & Derating Audit Table:** Lists every active/passive part, datasheet absolute maximum, tailored industrial/IPC-9592B derated limit (`80% V`, `50% P`, `50% tantalum V`, replacing spaceflight ECSS-Q-ST-30-11C), simulated peak/steady-state stress, and compliance status. \[[1](https://ecss.nl/standard/ecss-q-st-30-11c-rev-2-derating-eee-components-23-june-2021/), [2](https://arxiv.org/html/2610.38201v1)]
-3. **Reproducible Simulation Repository:** Store the standalone KiCad testbenches, vendor `.lib` files (with SHA/source URLs documented), and ngspice/Python post-processing scripts under Git version control so any reviewer can re-run every waveform from CLI. \[[1](https://arxiv.org/html/2610.38201v1)]
-4. **Hardware-in-the-Loop (HIL) Bench Bring-Up Protocol:** Specify current-limited PSU steps and oscilloscope probe points (`TP101/102`, `TP201/202`, `TP204`, `TP401/402`, `TP501/502`) to overlay measured physical transient waveforms directly onto the simulated ngspice plots once the board arrives. \[[1](https://ace.ucv.ro/sintes12/SINTES12_2005/ELECTRONICS/E18.PDF), [2](https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/TOR-2013-00297.pdf)]
+1. **Requirements Traceability & WCCA Compliance Matrix:** Maps each safety requirement ID to analytical equations, ngspice testbench evidence, nominal/EVA values, and pass/fail margins. \[[1](https://aerospace.org/sites/default/files/maiw/TOR-2012(8960)-4_RevA.pdf), [2](https://ace.ucv.ro/sintes12/SINTES12_2005/ELECTRONICS/E18.PDF)]
+2. **EEE Stress & Derating Audit:** Lists component ratings, tailored derated limits, simulated stresses, and compliance status. \[[1](https://ecss.nl/standard/ecss-q-st-30-11c-rev-2-derating-eee-components-23-june-2021/), [2](https://arxiv.org/html/2610.38201v1)]
+3. **HIL Bench Bring-Up Protocol:** Specifies current-limited PSU steps and probe points for physical correlation when hardware is available. \[[1](https://ace.ucv.ro/sintes12/SINTES12_2005/ELECTRONICS/E18.PDF), [2](https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/TOR-2013-00297.pdf)]
+4. **Recommendations and ECO Action Register ([04-recommendations.md](../results/reports/04-recommendations.md)):** The single source of truth for priorities, proposed remediation, and closure evidence for ECO-01 through ECO-10 and additional flagged findings.
+
+The reproducible simulation repository (KiCad testbenches, vendor libraries and provenance, and ngspice/Python tools) is the evidence-generation infrastructure supporting these reports; it is not itself a report.
 
 ### Project Structure
 The project structure should allow for testing flexibility: each circuit (either for unit tests, integration tests, or system tests) is modeled once, tests to be conducted are documented: detailing which requirements the test verifies and how does it do so and the expected results. If the tests or components of the tests happened to be reusable (e.g. inputs), they might be implemented (and parameterized) in some place once and reused to test multiple circuits.
@@ -175,16 +177,17 @@ pdb-vv/
 ├── scripts/                               # Automation & report generation
 │   ├── export_subckts.py                  # kicad-cli -> cleaned .subckt netlists
 │   ├── run_all.py                         # CLI runner (--scope unit|integration|system --target int01)
-│   └── build_reports.py                   # Parses CSV metrics + tolerances.yaml -> Markdown tables & plots
+│   └── build_reports.py                   # Generates metrics-driven Reports 01/02 and plots; Reports 03/04 are maintained separately
 │
 └── results/
     ├── raw/                               # .gitignored ngspice .raw files (regenerated locally on demand)
     ├── metrics/                           # Git-tracked CSV summaries from .meas outputs
     ├── plots/                             # Git-tracked SVG/PNG & interactive HTML (Plotly) waveforms
-    └── reports/                           # Final PDR/CDR deliverables (auto-populated + engineered commentary)
+    └── reports/                           # Versioned PDR/CDR reports; 01/02 generated, 03/04 maintained
         ├── 01-traceability-wcca-matrix.md
         ├── 02-eee-stress-derating-audit.md
-        └── 03-hil-bench-bringup-protocol.md
+        ├── 03-hil-bench-bringup-protocol.md
+        └── 04-recommendations.md                 # Canonical ECO recommendations and closure register
 ```
 
 **Note:** Each folder should include a README.md that acts as an overview and index for the contents of the folder

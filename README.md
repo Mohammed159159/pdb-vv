@@ -8,6 +8,8 @@ Modular Verification & Validation (V&V) workspace for `PDB_MERGED` (Larry Power 
 - [Master Verification Test Plan](docs/03-tests/README.md)
 - [Vertical-Slice Implementation Plans](docs/implementation/README.md)
 - [Documentation Index](docs/README.md)
+- [Verification Reports](results/reports/README.md)
+- [04 — Recommendations and ECO Action Register](results/reports/04-recommendations.md)
 
 ## Repository Layout
 
@@ -19,7 +21,7 @@ Modular Verification & Validation (V&V) workspace for `PDB_MERGED` (Larry Power 
 | `sim/` | Reusable `.subckt` exports (`dut/`), solver options, stimuli, `.meas` blocks, and Python WCCA engines |
 | `tests/` | Test harnesses (`.cir` + `config.yaml`) mirroring `circuits/` |
 | `scripts/` | Automation (`export_subckts.py`, `run_all.py`, `build_reports.py`) |
-| `results/` | Tracked CSV metrics, SVG/HTML plots, and final PDR/CDR reports (`results/raw/` gitignored) |
+| `results/` | Tracked metrics, plots, and reports 01–04; Report 04 is the canonical recommendations/ECO action register (`results/raw/` gitignored) |
 
 ## Toolchain Prerequisites
 

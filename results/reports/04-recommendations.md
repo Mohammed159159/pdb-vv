@@ -6,7 +6,7 @@ This is the **single source of truth** for recommendation status, priorities, pr
 
 **Safety hold:** Do not apply the full `54.6 V` `FLT-01` fault to the as-built `IRF4905` / `0805` clamp stage. Any such verification is limited to an engineering qualification unit, with current-limited supplies and protective shielding, and only after `ECO-01` / `ECO-02` changes are populated and reviewed. Do not connect the Jetson until the measured OVP trip is strictly below `20.00 V`. See [Report 03, §3](03-hil-bench-bringup-protocol.md).
 
-The `HIGH`, `MED`, and `LOW` priorities for ECO-01–ECO-10 are transferred from the former Report 03 ECO checklist; they are not new risk ratings. The three additional findings have no ECO ID or priority assigned by the reports.
+The `HIGH`, `MED`, and `LOW` priorities for ECO-01–ECO-10 are transferred from the former Report 03 ECO checklist; they are not new risk ratings. The additional findings and verification checks have no ECO ID or priority assigned by the reports.
 
 ## Quick overview
 
@@ -22,8 +22,10 @@ The `HIGH`, `MED`, and `LOW` priorities for ECO-01–ECO-10 are transferred from
 | [ECO-08](#eco-08) — Ground-bounce immunity | MED | PASS nominal / FLAG fault | `REQ-SAFE-SYS-01`; `-1.0 V` shift falsely activates `Q201` | Preserve `NT101` impedance target or validate a reviewed noise-immunity change. | [ ] Verified |
 | [ECO-09](#eco-09) — ESP32 rail sequencing | LOW | PASS relays / FLAG skew | `REQ-SAFE-SYS-02`; injection `2.1820 mA` exceeds `2.0 mA` | Coordinate rails or reduce pull-up injection; retest skew cases. | [ ] Verified |
 | [ECO-10](#eco-10) — Schematic / artifact cleanup | LOW | Not a test result | `GAP-C-04`; dangling label, library-symbol mismatches, stale release artifacts | Resolve the gap-register items and regenerate sign-off artifacts before schematic release. | [ ] Verified |
-| [Additional — INT02](#additional-int02) | Not assigned | FLAG | `REQ-SAFE-SENS-03`, `FLT-09`; pin reaches `3.9147 V` | Investigate the open-ground / mux path and verify every affected pin. | Not assigned |
-| [Additional — INT04](#additional-int04) | Not assigned | PASS with FLAG | `REQ-FUNC-3V3-01`; post-`F501` output is `3.1235 V` at `500 mA` | Confirm whether `500 mA` is required; if so, meet the rail limit without bypassing protection. | Not assigned |
+| [Additional — INT01 C301](#additional-int01-c301) | Not assigned | CHECK / unassigned | `FLT-01`; `C301` is `35 V` rated and the audit flags the `54.6 V` fault, but no terminal peak is reported | Measure the `C301` terminal voltage through `FLT-01` and disposition against the rating. | Not assigned |
+| [Additional — INT02 FLT-09](#additional-int02-flt-09) | Not assigned | FLAG | `REQ-SAFE-SENS-03`, `FLT-09`; pin reaches `3.9147 V` | Investigate the open-ground / mux path and verify every affected pin. | Not assigned |
+| [Additional — INT02 R109](#additional-int02-flt-04-r109) | Not assigned | PASS (pulse) / CHECK | `FLT-04`; `R109` sees a reported `94 V` pulse and `0.041 W` | Verify pulse duration/energy against the part's manufacturer rating. | Not assigned |
+| [Additional — INT04](#additional-int04) | Not assigned | PASS with FLAG / thermal prerequisite | `REQ-FUNC-3V3-01`; `F501` output is `3.1235 V` at `500 mA`; `U501` thermal path is conditional | Confirm the `500 mA` load requirement; if required, close rail-drop and thermal-path checks without bypassing protection. | Not assigned |
 | [Additional — INT05](#additional-int05) | Not assigned | FLAG / FAIL | `REQ-FUNC-48V-02`, `REQ-SAFE-48V-03`; EOL peaking is `3.4678 dB` | Re-evaluate damping across the stated range and EOL corners. | Not assigned |
 
 ## Detailed recommendations
@@ -32,7 +34,7 @@ The `HIGH`, `MED`, and `LOW` priorities for ECO-01–ECO-10 are transferred from
 
 **Re-rate the 19 V OVP pass switches**
 
-**Trace:** `REQ-SAFE-19V-03`, `FLT-01` (**FLAG in the traceability matrix / FAIL in the derating audit**). The raw-backed values are `Q301 = 49.20 V` (`89.5%` of the `55 V` AMR) and `Q303 = 52.19 V` (`94.9%` of AMR), both above the `44 V` derated limit. Evaluate the report's `IRF9540N` (`-100 V`) option with a small TO-220 heatsink (`~1.05–1.4 W` dissipation at `85 °C`), or an equivalent `-100 V`, `RDS(on) <= 30 mΩ` device, at **each** position. Include dissipation, SOA, and thermal path; the alternate-device result reported for `Q301` does not qualify `Q303` by itself.
+**Trace:** `REQ-SAFE-19V-03`, `FLT-01` (**FLAG in the traceability matrix / FAIL in the derating audit**). The raw-backed values are `Q301 = 49.20 V` (`89.5%` of the `55 V` AMR) and `Q303 = 52.19 V` (`94.9%` of AMR), both above the `44 V` derated limit. Evaluate the report's `IRF9540N` (`-100 V`) option with a small TO-220 heatsink (`~1.05–1.4 W` dissipation at `85 °C`), or an equivalent `-100 V`, `RDS(on) <= 30 mΩ` device, at **each** position. Include dissipation, SOA, and thermal path; the alternate-device result reported for `Q301` does not qualify `Q303` by itself. Report 02 also marks `Q302/Q304` as **CHECK** at `Vce=11.88 V`; confirm the updated `FLT-01` case stays below their `36 V` derated limit. This check alone does not call for a transistor substitution.
 
 **Close when:** fault/WCCA analysis shows both devices within derated voltage, SOA, and thermal limits, followed by controlled qualification-board verification. The Report 03 §3 restrictions in the safety hold apply.
 
@@ -130,9 +132,19 @@ For PTC coordination, compare extracted fault `I(t)` / `I²t` against manufactur
 
 **Sources:** [GAP-C-04 requirements gap](../../docs/02-requirements/gaps.md) · [ESTOP_ONOFF schematic](../../circuits/PDB_MERGED/ESTOP_ONOFF.kicad_sch).
 
-## Additional flagged findings without a dedicated ECO ID
+## Additional findings and verification checks without a dedicated ECO ID
 
-### Additional INT02
+### Additional INT01 C301
+
+**C301 voltage exposure during FLT-01**
+
+**Trace:** The EEE audit lists `C301` as a `470 µF, 35 V` capacitor and notes that the `54.6 V` buck-short condition exceeds its voltage rating, but the report does not include a measured `C301` terminal peak. Treat this as an unresolved exposure check, not as a measured capacitor failure. Add/confirm a node-level `C301` voltage measurement for the applicable `FLT-01` cases. If the peak exceeds the `28 V` derated limit (or the `35 V` absolute rating), review the protection boundary or capacitor rating.
+
+**Close when:** the `C301` peak is recorded for the relevant fault cases and meets the approved derating limit, or the exposure is resolved and documented through design review.
+
+**Source:** [Report 02, Slice 1](02-eee-stress-derating-audit.md).
+
+### Additional INT02 FLT-09
 
 **Open ground and mux crosstalk**
 
@@ -142,13 +154,27 @@ For PTC coordination, compare extracted fault `I(t)` / `I²t` against manufactur
 
 **Sources:** [Report 01, Slice 2](01-traceability-wcca-matrix.md) · [Report 02, Slice 2](02-eee-stress-derating-audit.md) · [INT02 fault metrics](../metrics/int02_flt.csv).
 
+### Additional INT02 FLT-04 R109
+
+**R109 pulse-stress check**
+
+**Trace:** Report 02 marks `R109` as **PASS (pulse) / CHECK**. It reports `0.041 W` at the `94 V` `FLT-04` condition and notes that the pulse is below a nominal `0.5 W` pulse rating. Confirm the actual pulse duration, energy, repetition, and working voltage against the installed resistor's manufacturer limits; peak power alone is not sufficient to close a pulse-rating check.
+
+**Close when:** the `FLT-04` waveform is matched to the specific resistor's pulse/working-voltage limits and the check is documented as pass or escalated to a design action.
+
+**Source:** [Report 02, Slice 2](02-eee-stress-derating-audit.md).
+
 ### Additional INT04
 
 **`F501` output drop and PTC coordination**
 
 **Trace:** `REQ-FUNC-3V3-01` (**PASS with FLAG**). At the specified `500 mA` step, the reported post-`F501` output is `3.1235 V`, below the stated `3.20 V` lower window. The report labels this a flag, not a failed requirement. The reported PTC clearing time is `0.56–4.24 s`. Confirm whether `500 mA` is a required load or only a stress case. If required, review the protection/distribution so the rail meets its limit without bypassing protection and assess clearing with manufacturer data. If it is not required, resolve the requirement/test envelope through the normal review process. Keep the separate `REQ-SAFE-3V3-02` / `FLT-05` crowbar failure under ECO-05.
 
+**U501 thermal path:** Report 02 estimates `0.851 W` dissipation at `5.2 V`, `500 mA`, and `85 °C` and calls for PCB tab copper with thermal resistance `<=29 °C/W`; it notes the actual PDB draw is about `100 mA`. If `500 mA` is a required operating/stress point, include that thermal path in the design review and verify it. If it is not required, document the approved load envelope rather than treating the stress case as a board operating requirement.
+
 Report 03 §2 step 1 describes the idle bring-up check only; it does not define a `500 mA` bench procedure. If that load is required, define and approve the applicable hardware test before running it.
+
+**Close when:** the load envelope is approved; if `500 mA` is required, the rail meets its voltage window, PTC coordination is assessed against manufacturer data, and U501 thermal limits are met; otherwise the requirement/test envelope is formally resolved. The separate crowbar fault closes under ECO-05.
 
 **Sources:** [Report 01, Slice 4](01-traceability-wcca-matrix.md) · [Report 02, Slice 4](02-eee-stress-derating-audit.md) · [Report 03, §2 step 1 — idle check only](03-hil-bench-bringup-protocol.md) · [load-step plot](../plots/int04_ldo_load_step.svg).
 
