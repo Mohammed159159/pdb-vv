@@ -1,0 +1,14 @@
+* Tolerance-injectable wrappers for P-channel MOSFETs IRF4905 and IRF9540N
+* Vendor subckts: .SUBCKT irf4905 1[D] 2[G] 3[S], .SUBCKT irf9540n 1[D] 2[G] 3[S]
+* vth_err > 0 shifts turn-on gate voltage more negative; rds_add adds series drain R (ohm).
+.subckt IRF4905_TOL D G S vth_err=0 rds_add=1u
+R_rds D D_int {rds_add}
+V_vth G_int G DC {vth_err}
+Xcore D_int G_int S irf4905
+.ends IRF4905_TOL
+
+.subckt IRF9540N_TOL D G S vth_err=0 rds_add=1u
+R_rds D D_int {rds_add}
+V_vth G_int G DC {vth_err}
+Xcore D_int G_int S irf9540n
+.ends IRF9540N_TOL

@@ -1,0 +1,3 @@
+metric,nominal,eva_min,eva_max,2k_min,2k_max,mc_mean,mc_std,mc_pi_min,mc_pi_max,limit,status
+v_trip_jet,19.7650,18.6450,20.9550,18.6450,20.9550,19.7819,0.1551,19.3120,20.2518,"(19.0, 20.0) V","FAIL (EVA_MIN <= 19.0 V, EVA_MAX >= 20.0 V)"
+v_trip_pd,21.0150,19.8150,22.2850,19.8150,22.2850,21.0264,0.2103,20.3891,21.6637,> 19.5 V,PASS

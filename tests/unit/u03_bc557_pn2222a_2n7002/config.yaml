@@ -1,0 +1,6 @@
+id: CIR-U03
+test_case: TC-U03-QUAL
+verifies: [REQ-FUNC-UNIT-03]
+ports: [C, B, E]
+acceptance:
+  vce_sat_max: 0.30

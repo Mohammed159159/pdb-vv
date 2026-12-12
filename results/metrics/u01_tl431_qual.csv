@@ -1,0 +1,5 @@
+metric,value,limit,status
+v_ref_25c_V,2.498165,"[2.47, 2.52]",PASS
+ik_knee_A,3.102153e-06,<= 0.001,PASS
+v_ka_sat_V,1.998339,<= 2.2,PASS
+wrapper_shift_V,0.024835,0.025 +/- 0.005,PASS

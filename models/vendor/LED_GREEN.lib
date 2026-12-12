@@ -1,0 +1,10 @@
+* Generic 0805 Green Indicator LED (VF ~ 2.0V @ 2mA)
+.MODEL LED_GREEN D (
++ IS  = 1e-18
++ N   = 2.1
++ RS  = 5.0
++ EG  = 2.2
++ BV  = 5.0
++ IBV = 1e-5
++ CJO = 15e-12
++ )

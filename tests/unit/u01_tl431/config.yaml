@@ -1,0 +1,9 @@
+id: CIR-U01
+test_case: TC-U01-QUAL
+verifies: [REQ-FUNC-UNIT-01]
+ports: [K, A, REF]
+acceptance:
+  v_ref_25c_min: 2.470
+  v_ref_25c_max: 2.520
+  ik_knee_max: 0.001
+  v_ka_sat_max: 2.2
