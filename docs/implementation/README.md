@@ -22,7 +22,7 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
 | **3** | [slice-03-relay-drivers.md](slice-03-relay-drivers.md) | **Priority 3 (`int03_relay_drivers`):** `PN2222A`, `2N7002` (`u03`), `1.5KE15A`, `SMBJ6.0A` (`u04`) $\to$ `int03` (`FLT-06a`, `FLT-07` `F403`) | Done |
 | **4** | [slice-04-3v3-ldo-crowbar.md](slice-04-3v3-ldo-crowbar.md) | **Priority 4 (`int04_3v3_ldo_crowbar`):** `AMS1117-3.3` (`u05`), `1N4730A` (`u04`) $\to$ `int04` (ESR stability + `FLT-05` crowbar vs. `F501` PTC) | Done |
 | **5** | [slice-05-48v-hotplug-tvs.md](slice-05-48v-hotplug-tvs.md) | **Priority 5 (`int05_48v_hotplug_tvs`):** `SMCJ58A` (`u04`) $\to$ `int05` (`FLT-08a/b` hot-plug & `J107–J110` arm load-dump + `R111` audit) | Done |
-| **6** | `slice-06-system-and-hil.md` *(planned)* | **Cross-Domain System & Final Deliverables:** `sys01_star_ground_coupling`, `sys02_brownout_sequencing`, `sys03_fault_propagation`, complete PDR/CDR reports & HIL bench protocol | Planned |
+| **6** | [slice-06-system-and-hil.md](slice-06-system-and-hil.md) | **Cross-Domain System & Final Deliverables:** `sys01_star_ground_coupling`, `sys02_brownout_sequencing`, `sys03_fault_propagation`, complete PDR/CDR reports & HIL bench protocol | Done |
 
 ---
 

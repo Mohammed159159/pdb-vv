@@ -1,0 +1,10 @@
+id: CIR-SYS03
+test_case: TC-SYS03-PROP
+verifies: [REQ-SAFE-SYS-03, REQ-SAFE-SENS-01, REQ-SAFE-SENS-02, REQ-SAFE-SENS-04, REQ-SAFE-DER-01]
+faults: [FLT-03, FLT-04, FLT-01_ADC_V19]
+coupled_blocks: [int02_adc_estop_clamps, int04_3v3_ldo_crowbar]
+acceptance:
+  v_3v3_peak_max_v: 3.45
+  v_pin_max_v: 3.60
+  i_esd_ads1115_max_ma: 10.0
+  i_esd_pref_max_ma: 1.0

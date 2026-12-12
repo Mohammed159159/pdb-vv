@@ -61,7 +61,8 @@ C_C19         3 4  0.08u
 E_E23         2 N16955404 VALUE { {I(V_V16)*15.6} }
 C_C22         N16955548 0  1n  
 R_R13         N16955401 N16955404  1 TC=0,0 
-E_E27         VREF 0 VALUE { IF(V(11,0)<2.495,V(11,0),2.495) }
+* Floating-anode fix: use V(11,6) instead of global-ground V(11,0) when Anode != 0
+E_E27         VREF 0 VALUE { IF(V(11,6)<2.495,V(11,6),2.495) }
 V_V16         N16955401 6 0Vdc
 R_R14         0 N16955362  1 TC=0,0 
 X_H8    7 N169559021 IKA 6 TL431_H8 

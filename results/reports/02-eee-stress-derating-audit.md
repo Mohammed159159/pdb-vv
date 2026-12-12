@@ -57,3 +57,11 @@ Per `ECSS 5.3.2g–h`, protection components must maintain full derating during 
 | `D103` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{RWM}$, `1500 W` | `65% Ppp(tp)` | SS `54.6 V`: `0.55 uA`; `FLT-08a` `58.782 V`, `0.02 W` | `< 1%` | **PASS** | Buffered by `C103`/`C109` bulk bank; stays silent under nominal & XT90-S hot-plug |
 | `C103`, `C109` | `470uF 100V` | Al-Elec / Radial | `100 V` | `80.0 V` | SS `54.6 V`; `FLT-08a` `58.782 V` | `58.8%` V | **PASS (Dry-Out FLAG)** | Voltage derating passes; EOL dry-out (`C*0.3`, `ESR*10`) yields `3.47 dB` MLCC resonance peaking at `75 kHz` |
 | `C104–106`, `C110–112` | `4.7uF`, `100nF` `100V` | MLCC / `1210`/`0805` | `100 V` | `70.0 V` | SS `54.6 V`; `FLT-08a` `58.8 V` | `58.8%` V | **PASS** | Satisfies `70%` MLCC voltage derating (`<= 70 V`) under both SS and hot-plug |
+
+## Slice 6 (`CIR-SYS01` – `CIR-SYS03`: Cross-Domain Boundary Stress Summary)
+
+| Boundary / Element | Condition | Worst-Case Stress | Limit | Status | ECO Reference |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| `NT101` Star-Ground Bridge | `60 A` (`10 us` edge) arm return (`5 mΩ + 5 nH` vs `20 mΩ + 15 nH`) | `ΔV_NT101 = 0.3293 V` nom (`1.29 V` high-Z) | `< 0.50 V` (`Q201` margin) | **PASS nom / Enforce Cu** | `ECO-08` |
+| `ESP32` ESD Domain Skew | `PDB 3.3V` rises `5 ms` before `VDD_ESP` (`SEQ6`) | Aggregated pull-up `I_ESD = 2.1820 mA` (`~0.55 mA`/pin) | `< 2.0 mA` total | **FLAG (`<= 1 mA/pin`)** | `ECO-09` |
+| `U501` Non-Sinking `3.3V` LDO | Simultaneous `94 V + 21 V + 54.6 V` w/ `BAT54S` clamps @ `2 mA` sleep | `V_3V3_peak = 3.2980 V` (`+3 mV` rise) | `<= 3.45 V` | **PASS w/ `ECO-04`** | `ECO-04` |

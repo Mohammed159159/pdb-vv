@@ -1,0 +1,11 @@
+id: CIR-SYS02
+test_case: TC-SYS02-SEQ
+verifies: [REQ-SAFE-SYS-02, REQ-SAFE-DER-03]
+fault: FLT-06a
+coupled_blocks: [int03_relay_drivers, int02_adc_estop_clamps, int04_3v3_ldo_crowbar]
+temperatures_c: [0, 25, 85]
+acceptance:
+  v_lgrip_seq_max_v: 0.30
+  i_q401_seq_max_ua: 100.0
+  v_gpio_unpowered_max_v: 3.60
+  i_esd_seq_max_ma: 2.0
