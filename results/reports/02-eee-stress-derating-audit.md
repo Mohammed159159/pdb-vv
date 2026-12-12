@@ -47,3 +47,13 @@ Per `ECSS 5.3.2g–h`, protection components must maintain full derating during 
 | `D501` | `1N4730A` | Zener / DO-41 | `3.9 V`, `1.0 W` | `0.50 W` SS (`1.0 W` cont) | SS: `0.09 mW`; `FLT-05`: **`10.53 W`** (`4.97 W` blind) | **`1053%` P** | **FAIL (`FLT-05` Thermal)** | Burns open before `F501` (`0.5 A` PTC) clears or in `< 1.15 A` blind spot; upgrade to `5 W` Zener (`1N5335B`) / SCR |
 | `F501` | `0.5A PTC` | Polyfuse / `1206` | `Ihold=0.5 A`, `Itrip=1.0 A` | `75%` `Ihold` | Drops `175 mV` at `500 mA` (`V3V3=3.124 V`) | `100%` @500mA | **FLAG (Drop & Blind Spot)** | Voltage drop exceeds `3.20 V` at `500 mA`; slow `0.56–4.24 s` trip under `FLT-05` |
 | `C501`, `C503` | `10uF`, `22uF` Ta | Solid Tantalum | `>= 10 V` (verify BOM) | `50%` V (`5 V` on `10 V`) | `C501=5.2 V` (`52%`); `C503=3.3 V` nom / `5.2 V` open | **`52.0%` on `10 V`** | **FLAG (Mandate `>= 16 V`)** | Both `C501` and `C503` must be rated **`>= 16 V`** to satisfy `50%` tantalum voltage rule |
+
+## Slice 5 (`CIR-INT05`: 48 V Power Entry, LC Filter & `SMCJ58A` TVS)
+
+| RefDes | Part / Value | Class / Package | Rated Max (AMR) | Derated Limit | Worst-Case Stress (SS / Fault) | Load Ratio | Status | Engineering Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| `R111` | `22k` (`48V` LED) | Resistor / `1206` | `0.250 W`, `200 V` | `0.125 W`, `160 V` | SS @ `54.6 V`: **`0.12606 W`** | **`50.4%` P** | **FAIL (`SS > 50%`)** | Exceeds `0.125 W` `50%` 1206 limit at 13S full charge (`54.6 V`); change to `27k–33k` or `0.5 W` `1206` |
+| `D101`, `D102` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{RWM}$, `1500 W` (10/1000us) | `65% Ppp(tp)`, `< 5 uA` @ `58 V` | SS `54.6 V`: `0.55 uA`; `FLT-08b` `5uH`: **`3393 W`**, `Vpk=107.5 V` | **`22.6%` short-Ppp** | **PASS TVS / FLAG `GAP-A-04`** | TVS pulse rating safe for short stall-release pulses, but `~105–107 V` clamp exceeds `60 V` motor bus limit (`GAP-A-04`) |
+| `D103` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{RWM}$, `1500 W` | `65% Ppp(tp)` | SS `54.6 V`: `0.55 uA`; `FLT-08a` `58.782 V`, `0.02 W` | `< 1%` | **PASS** | Buffered by `C103`/`C109` bulk bank; stays silent under nominal & XT90-S hot-plug |
+| `C103`, `C109` | `470uF 100V` | Al-Elec / Radial | `100 V` | `80.0 V` | SS `54.6 V`; `FLT-08a` `58.782 V` | `58.8%` V | **PASS (Dry-Out FLAG)** | Voltage derating passes; EOL dry-out (`C*0.3`, `ESR*10`) yields `3.47 dB` MLCC resonance peaking at `75 kHz` |
+| `C104–106`, `C110–112` | `4.7uF`, `100nF` `100V` | MLCC / `1210`/`0805` | `100 V` | `70.0 V` | SS `54.6 V`; `FLT-08a` `58.8 V` | `58.8%` V | **PASS** | Satisfies `70%` MLCC voltage derating (`<= 70 V`) under both SS and hot-plug |

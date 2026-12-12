@@ -1,0 +1,61 @@
+# CIR-INT05: 48V Hot-Plug, LC Damping & SMCJ58A TVS Clamping Configuration
+target: int05_48v_hotplug_tvs
+scope: integration
+subckt_name: INT05_48V_HOTPLUG_TVS
+
+ports:
+  - V48_BATTERY
+  - V48_ACTUATOR
+  - V48_LARM_FUSED
+  - V48_RARM_FUSED
+  - GNDPWR
+
+esr_caps:
+  C103: "50m"
+  C109: "50m"
+
+fuse_resistances:
+  U104: "0.1m"
+  U101: "0.1m"
+  U102: "0.1m"
+  F101: "2m"
+  F102: "2m"
+
+device_rewrites:
+  D101:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SMCJ58A_TOL A,K
+    wrapper: SMCJ58A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  D102:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SMCJ58A_TOL A,K
+    wrapper: SMCJ58A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  D103:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SMCJ58A_TOL A,K
+    wrapper: SMCJ58A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  LED101:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SPICE Diode A,K
+    wrapper: LED_GREEN
+    prefix: D
+
+analytical:
+  c_tot_uf: 959.0
+  f_res_250nh_hz: 10283.0
+  r0_250nh_mohm: 16.148
+  zeta_nom_250nh: 1.548
+  zeta_lowesr_500nh: 0.438
+  p_r111_54v6: 0.12576
+  i_d103_54v6_ua: 0.546
+  w_l_60a_500nh_mj: 0.900
+  w_l_32a_5uh_mj: 2.560

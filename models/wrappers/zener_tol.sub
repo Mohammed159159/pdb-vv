@@ -35,3 +35,9 @@ R_open K K_open {if(open_fault>0.5, 1G, 1m)}
 V_vz K_open K_int DC {vz_err}
 Xcore A K_int D1N4730A
 .ends ZENER_1N4730A_TOL
+
+* SMCJ58A_TOL: Terminals A K; open_fault=1 injects 1G open failure mode (latent TVS open).
+.subckt SMCJ58A_TOL A K open_fault=0
+R_open K K_int {if(open_fault>0.5, 1G, 1m)}
+Xcore A K_int SMCJ58A
+.ends SMCJ58A_TOL

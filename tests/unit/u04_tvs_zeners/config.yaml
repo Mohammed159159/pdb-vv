@@ -20,3 +20,7 @@ acceptance:
   d1n4730a_ir_3v3_max: 1.0e-4
   d1n4730a_vz_min: 3.705
   d1n4730a_vz_max: 4.095
+  smcj58a_ir_max: 5.0e-6
+  smcj58a_vbr_min: 64.4
+  smcj58a_vbr_max: 71.2
+  smcj58a_vc_max: 93.6

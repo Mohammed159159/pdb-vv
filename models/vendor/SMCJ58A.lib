@@ -1,0 +1,18 @@
+* SMCJ58A Datasheet-Calibrated Unidirectional 1500W TVS Diode Model
+* Reference: Littelfuse SMCJ Series Datasheet (SMCJ58A: VRWM=58V, Ir<=5uA @ 58V, VBR=64.4..71.2V @ 1mA, VC_max=93.6V @ 16.0A)
+* Terminals: 1 = Anode (A), 2 = Cathode (K)
+.SUBCKT SMCJ58A 1 2
+D_tvs 1 2 D_SMCJ58A
+R_leak 1 2 100Meg
+.MODEL D_SMCJ58A D (
++ IS  = 5e-10
++ N   = 1.05
++ RS  = 1.25
++ BV  = 67.8
++ IBV = 1e-3
++ CJO = 1000e-12
++ VJ  = 0.6
++ M   = 0.33
++ TT  = 5e-9
++ )
+.ENDS SMCJ58A

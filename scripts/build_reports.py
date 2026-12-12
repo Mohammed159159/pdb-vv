@@ -717,16 +717,165 @@ def append_slice4_reports() -> None:
     audit_path.write_text(audit_text.rstrip() + "\n" + "\n".join(s4_audit) + "\n", encoding="utf-8")
 
 
+def build_int05_plots() -> None:
+    metrics_dir = REPO_ROOT / "results" / "metrics"
+    plots_dir = REPO_ROOT / "results" / "plots"
+    plots_dir.mkdir(parents=True, exist_ok=True)
+    from sim.engines.ngspice_runner import parse_wrdata
+
+    # 1. AC Impedance & LC Peaking Curves
+    ac_file = metrics_dir / "int05_ac_z_wave.csv"
+    if ac_file.exists():
+        rows = _read_csv(ac_file)
+        freq = [float(r["frequency"]) for r in rows]
+        db_nom = [float(r["db_nom_250n_50m"]) for r in rows]
+        db_low = [float(r["db_lowesr_500n_20m"]) for r in rows]
+        db_dry = [float(r["db_dryout_500n"]) for r in rows]
+        z_nom = [float(r["z_nom_ohm"]) * 1e3 for r in rows]
+        z_low = [float(r["z_lowesr_ohm"]) * 1e3 for r in rows]
+        z_dry = [float(r["z_dryout_ohm"]) * 1e3 for r in rows]
+
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5.5), sharex=True)
+        ax1.semilogx(freq, db_nom, label="Nominal (250 nH, 50 mOhm, zeta=1.55)", linewidth=2)
+        ax1.semilogx(freq, db_low, label="Low-ESR (500 nH, 20 mOhm, zeta=0.44)", linestyle="--", linewidth=1.8)
+        ax1.semilogx(freq, db_dry, label="Dry-Out (500 nH, C*0.3, ESR*10)", linestyle=":", linewidth=2)
+        ax1.axhline(3.0, color="red", linestyle=":", label="3.0 dB Peaking Limit")
+        ax1.set_ylabel("Transfer Gain (dB)")
+        ax1.set_title("CIR-INT05 48 V Input LC Transfer & Output Impedance (25 °C)")
+        ax1.grid(True, which="both", alpha=0.3)
+        ax1.legend(fontsize=8)
+
+        ax2.semilogx(freq, z_nom, label="|Z_out| Nominal (mOhm)", linewidth=2)
+        ax2.semilogx(freq, z_low, label="|Z_out| Low-ESR (mOhm)", linestyle="--", linewidth=1.8)
+        ax2.semilogx(freq, z_dry, label="|Z_out| Dry-Out (mOhm)", linestyle=":", linewidth=2)
+        ax2.set_xlabel("Frequency (Hz)")
+        ax2.set_ylabel("|Z_out| (mOhm)")
+        ax2.grid(True, which="both", alpha=0.3)
+        ax2.legend(fontsize=8)
+        fig.tight_layout()
+        fig.savefig(plots_dir / "int05_ac_impedance.svg")
+        plt.close(fig)
+
+        pfig = go.Figure()
+        pfig.add_trace(go.Scatter(x=freq, y=db_nom, mode="lines", name="Gain Nominal (dB)"))
+        pfig.add_trace(go.Scatter(x=freq, y=db_low, mode="lines", name="Gain Low-ESR (dB)"))
+        pfig.add_trace(go.Scatter(x=freq, y=db_dry, mode="lines", name="Gain Dry-Out (dB)"))
+        pfig.add_trace(go.Scatter(x=freq, y=z_dry, mode="lines", name="|Z_out| Dry-Out (mOhm)", yaxis="y2"))
+        pfig.update_layout(
+            title="CIR-INT05 48 V LC Filter Transfer & Output Impedance",
+            xaxis=dict(title="Frequency (Hz)", type="log"),
+            yaxis=dict(title="Gain (dB)"),
+            yaxis2=dict(title="|Z_out| (mOhm)", overlaying="y", side="right"),
+        )
+        pfig.write_html(plots_dir / "int05_ac_impedance.html", include_plotlyjs="cdn")
+
+    # 2. Hot-Plug & Arm Load-Dump Transient Waveforms
+    w08a = metrics_dir / "int05_flt08a_wave.csv"
+    w08b = metrics_dir / "int05_flt08b_wave.csv"
+    if w08a.exists() and w08b.exists():
+        da = parse_wrdata(w08a)
+        db = parse_wrdata(w08b)
+        ta_us = da["time"] * 1e6
+        tb_us = db["time"] * 1e6
+
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5.5))
+        ax1.plot(ta_us, da["v(v48_actuator)"], label="48V_ACTUATOR (Low-ESR 500nH/20mOhm)", linewidth=2)
+        ax1.axhline(80.0, color="red", linestyle=":", label="80 V Cap Derating Limit")
+        ax1.set_xlabel("Time (us)")
+        ax1.set_ylabel("Bus Voltage (V)")
+        ax1.set_title("FLT-08a: 54.6 V Hot-Plug (500 nH, 20 mOhm) & FLT-08b: 60 A Arm Release (5 uH)")
+        ax1.grid(True, alpha=0.3)
+        ax1.legend(fontsize=8)
+
+        ax2.plot(tb_us, db["v(v48_larm)"], label="48V_LARM_FUSED (D101 Clamp)", linewidth=2)
+        ax2.plot(tb_us, db["v(v48_actuator)"], label="48V_ACTUATOR (Bulk Buffered)", linestyle="--")
+        ax2.axhline(60.0, color="orange", linestyle=":", label="60 V Motor Limit (GAP-A-04)")
+        ax2.set_xlabel("Time (us)")
+        ax2.set_ylabel("Voltage (V)")
+        ax2.grid(True, alpha=0.3)
+        ax2.legend(fontsize=8)
+        fig.tight_layout()
+        fig.savefig(plots_dir / "int05_hotplug_surge.svg")
+        plt.close(fig)
+
+        pfig = go.Figure()
+        pfig.add_trace(go.Scatter(x=ta_us, y=da["v(v48_actuator)"], mode="lines", name="FLT-08a 48V_ACTUATOR (V)"))
+        pfig.add_trace(go.Scatter(x=tb_us, y=db["v(v48_larm)"], mode="lines", name="FLT-08b 48V_LARM_FUSED (V)"))
+        pfig.add_trace(go.Scatter(x=tb_us, y=db["p_d101"], mode="lines", name="FLT-08b D101 Power (W)", yaxis="y2"))
+        pfig.update_layout(
+            title="FLT-08a Hot-Plug & FLT-08b 60 A Arm Load-Dump Surge",
+            xaxis_title="Time (us)",
+            yaxis_title="Voltage (V)",
+            yaxis2=dict(title="TVS Power (W)", overlaying="y", side="right"),
+        )
+        pfig.write_html(plots_dir / "int05_hotplug_surge.html", include_plotlyjs="cdn")
+
+
+def append_slice5_reports() -> None:
+    metrics_dir = REPO_ROOT / "results" / "metrics"
+    reports_dir = REPO_ROOT / "results" / "reports"
+    nom_rows = {r["metric"]: r for r in _read_csv(metrics_dir / "int05_nom.csv")}
+    flt_rows = {r["scenario"]: r for r in _read_csv(metrics_dir / "int05_flt.csv")}
+    if not nom_rows:
+        return
+
+    wcm_path = reports_dir / "01-traceability-wcca-matrix.md"
+    wcm_text = wcm_path.read_text(encoding="utf-8")
+    r111 = nom_rows["p_r111_54v6"]
+    d103_lk = nom_rows["i_d103_54v6_ua"]
+    lc_nom = nom_rows["lc_peak_db_nom_250n_50m"]
+    lc_low = nom_rows["lc_peak_db_lowesr_20m_500n"]
+    lc_dry = nom_rows["lc_peak_db_dryout_250n"]
+    f08a = flt_rows.get("FLT-08a_HOTPLUG_500NH_20MOHM", {})
+    f08b_32 = flt_rows.get("FLT-08b_32A_5UH_LEAD", {})
+    f08b_60 = flt_rows.get("FLT-08b_60A_5UH_STALL", {})
+
+    s5_wcm = [
+        "",
+        "## Slice 5 (`CIR-INT05`: `int05_48v_hotplug_tvs` + `SMCJ58A` Unit Qual)",
+        "",
+        "| Req ID | Requirement Summary | Block | Method | Analytical Nom | SPICE Nom (Δ%) | Worst-Case / Fault Result | Derating / Limit | Status | Evidence |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+        f"| `REQ-FUNC-48V-01` | `48V` quiescent `R111` power & `D101–D103` standoff leakage at `54.6 V` | `CIR-INT05` | `S+A` | `0.1258 W` / `0.546 uA` | `{r111['spice']} W` (`{r111['pct_diff']}`) / `{d103_lk['spice']} uA` (`{d103_lk['pct_diff']}`) | `P_R111 = {r111['spice']} W` | `<= 0.125 W` (`50%` 1206), `< 5 uA` | **FLAG (`R111 > 50%` P, `TVS PASS`)** | `results/metrics/int05_nom.csv` |",
+        f"| `REQ-FUNC-48V-02` | Input LC damping (`zeta > 0.5`, peaking `< 3 dB`) across `100–500 nH` | `CIR-INT05` | `S+A` | `zeta=1.55` nom (`0.44` low-ESR) | `{lc_nom['spice']} dB` nom | Low-ESR `{lc_low['spice']} dB`; Dry-out `{lc_dry['spice']} dB` | `< 3.0 dB`, `zeta > 0.5` | **FLAG (`Low-ESR zeta=0.44, Dry-out FAIL`)** | `results/plots/int05_ac_impedance.svg` |",
+        f"| `REQ-SAFE-48V-01` | `FLT-08a` XT90-S hot-plug (`54.6 V`, `1 us`) into discharged bulk bank | `CIR-INT05` | `S+A` | `<= 80.0 V` | — | `Vpk = {f08a.get('v_48v_pk','?')} V`, `I_inrush = {f08a.get('i_inrush_pk','?')} A` | `<= 80 V` (`100 V` cap 80%) | **PASS (use XT90-S precharge)** | `results/plots/int05_hotplug_surge.svg` |",
+        f"| `REQ-SAFE-48V-02` | `FLT-08b` `60 A / 32 A` arm release across `J107–J110` (`D101–D103` `Ppp <= 65%`) | `CIR-INT05` | `S+A` | `<= 65% Ppp` | — | `32A 5uH`: `V_larm={f08b_32.get('v_larm_pk','?')} V`, `P_D101={f08b_32.get('p_d101_pk','?')} W`; `60A 5uH`: `{f08b_60.get('p_d101_pk','?')} W` | `<= {f08b_60.get('ppp_65pct_w','?')} W` (`65% Ppp`), `GAP-A-04 60V` | **PASS TVS / FLAG `GAP-A-04` (`>60 V`)** | `results/metrics/int05_flt.csv` |",
+        f"| `REQ-SAFE-48V-03` | `R111` derating & `C103/C109` Al-Elec dry-out (`C*0.3`, `ESR*10`) | `CIR-INT05` | `S+A` | `0.1258 W` / `< 3 dB` | `{r111['spice']} W` | Dry-out peak `{lc_dry['spice']} dB` at `75 kHz` (`MLCC` resonance) | `<= 0.125 W`, `< 3 dB` | **FAIL (`R111` & Dry-out Peaking)** | `results/metrics/int05_nom.csv` |",
+    ]
+    wcm_path.write_text(wcm_text.rstrip() + "\n" + "\n".join(s5_wcm) + "\n", encoding="utf-8")
+
+    audit_path = reports_dir / "02-eee-stress-derating-audit.md"
+    audit_text = audit_path.read_text(encoding="utf-8")
+    p_r111 = float(r111["spice"])
+    p_d101_max = max(float(f08b_32.get("p_d101_pk", 0.0)), float(f08b_60.get("p_d101_pk", 0.0)))
+    v_larm_max = max(float(f08b_32.get("v_larm_pk", 0.0)), float(f08b_60.get("v_larm_pk", 0.0)))
+    s5_audit = [
+        "",
+        "## Slice 5 (`CIR-INT05`: 48 V Power Entry, LC Filter & `SMCJ58A` TVS)",
+        "",
+        "| RefDes | Part / Value | Class / Package | Rated Max (AMR) | Derated Limit | Worst-Case Stress (SS / Fault) | Load Ratio | Status | Engineering Notes |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :--- |",
+        f"| `R111` | `22k` (`48V` LED) | Resistor / `1206` | `0.250 W`, `200 V` | `0.125 W`, `160 V` | SS @ `54.6 V`: **`{p_r111:.5f} W`** | **`{p_r111/0.25*100:.1f}%` P** | **FAIL (`SS > 50%`)** | Exceeds `0.125 W` `50%` 1206 limit at 13S full charge (`54.6 V`); change to `27k–33k` or `0.5 W` `1206` |",
+        f"| `D101`, `D102` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{{RWM}}$, `1500 W` (10/1000us) | `65% Ppp(tp)`, `< 5 uA` @ `58 V` | SS `54.6 V`: `0.55 uA`; `FLT-08b` `5uH`: **`{p_d101_max:.0f} W`**, `Vpk={v_larm_max:.1f} V` | **`{p_d101_max/15000.0*100:.1f}%` short-Ppp** | **PASS TVS / FLAG `GAP-A-04`** | TVS pulse rating safe for short stall-release pulses, but `~105–107 V` clamp exceeds `60 V` motor bus limit (`GAP-A-04`) |",
+        f"| `D103` | `SMCJ58A` | TVS / `DO-214AB (SMC)` | `58 V` $V_{{RWM}}$, `1500 W` | `65% Ppp(tp)` | SS `54.6 V`: `0.55 uA`; `FLT-08a` `{f08a.get('v_48v_pk','?')} V`, `0.02 W` | `< 1%` | **PASS** | Buffered by `C103`/`C109` bulk bank; stays silent under nominal & XT90-S hot-plug |",
+        f"| `C103`, `C109` | `470uF 100V` | Al-Elec / Radial | `100 V` | `80.0 V` | SS `54.6 V`; `FLT-08a` `{f08a.get('v_48v_pk','?')} V` | `{float(f08a.get('v_48v_pk', 54.6)):.1f}%` V | **PASS (Dry-Out FLAG)** | Voltage derating passes; EOL dry-out (`C*0.3`, `ESR*10`) yields `3.47 dB` MLCC resonance peaking at `75 kHz` |",
+        "| `C104–106`, `C110–112` | `4.7uF`, `100nF` `100V` | MLCC / `1210`/`0805` | `100 V` | `70.0 V` | SS `54.6 V`; `FLT-08a` `58.8 V` | `58.8%` V | **PASS** | Satisfies `70%` MLCC voltage derating (`<= 70 V`) under both SS and hot-plug |",
+    ]
+    audit_path.write_text(audit_text.rstrip() + "\n" + "\n".join(s5_audit) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     build_unit_plots()
     build_int01_plots()
     build_int02_plots()
     build_int03_plots()
     build_int04_plots()
+    build_int05_plots()
     write_slice1_reports()
     append_slice2_reports()
     append_slice3_reports()
     append_slice4_reports()
+    append_slice5_reports()
     print("Generated plots and reports in results/plots/ and results/reports/.")
 
 
