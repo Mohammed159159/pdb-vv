@@ -1,0 +1,16 @@
+id: CIR-SYS01
+test_case: TC-SYS01-GND
+verifies: [REQ-SAFE-SYS-01, REQ-SAFE-DER-03]
+fault: FLT-06b
+coupled_blocks: [int01_19v_ovp, int03_relay_drivers]
+nt101_nominal:
+  r_ohm: 0.005
+  l_nh: 5.0
+nt101_corner:
+  r_ohm: 0.020
+  l_nh: 15.0
+acceptance:
+  v_gnda_shift_pk_max_v: 0.050
+  i_q401_false_pk_max_ua: 100.0
+  v_lgrip_in_bounce_max_v: 0.300
+  v_19v_jet_droop_min_v: 18.5
