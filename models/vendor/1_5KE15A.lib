@@ -1,0 +1,18 @@
+* Littelfuse 1.5KE15A Datasheet-Calibrated Unidirectional 1500W TVS Model
+* Reference: 1.5KE15A (VRWM=12.8V, VBR=14.3..15.8V @ 1mA, VC<=21.2V @ IPP=71A)
+* Terminals: 1 = Anode (A), 2 = Cathode (K)
+.SUBCKT TVS_1_5KE15A 1 2
+D_tvs 1 2 D_15KE15A
+R_leak 1 2 100Meg
+.MODEL D_15KE15A D (
++ IS  = 5e-10
++ N   = 1.05
++ RS  = 0.082
++ BV  = 15.0
++ IBV = 1e-3
++ CJO = 1.5e-9
++ VJ  = 0.6
++ M   = 0.33
++ TT  = 5e-9
++ )
+.ENDS TVS_1_5KE15A

@@ -1,0 +1,6 @@
+* Tolerance-injectable wrapper for 2N7002 N-channel MOSFET (.SUBCKT NMOS_2N7002 D G S)
+.subckt NMOS_2N7002_TOL D G S vth_err=0 rds_add=1u
+R_rds D D_int {rds_add}
+V_vth G G_int DC {vth_err}
+Xcore D_int G_int S NMOS_2N7002
+.ends NMOS_2N7002_TOL

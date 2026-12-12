@@ -16,3 +16,15 @@ Xcore A K_int SMBJ20A
 V_vf COM_int COM DC {vf_err}
 Xcore A_LOW K_HIGH COM_int BAT54S
 .ends BAT54S_TOL
+
+* TVS_1_5KE15A_TOL: Terminals A K
+.subckt TVS_1_5KE15A_TOL A K open_fault=0
+R_open K K_int {if(open_fault>0.5, 1G, 1m)}
+Xcore A K_int TVS_1_5KE15A
+.ends TVS_1_5KE15A_TOL
+
+* SMBJ6_0A_TOL: Terminals A K
+.subckt SMBJ6_0A_TOL A K open_fault=0
+R_open K K_int {if(open_fault>0.5, 1G, 1m)}
+Xcore A K_int SMBJ6_0A
+.ends SMBJ6_0A_TOL

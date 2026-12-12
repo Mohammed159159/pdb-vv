@@ -1,0 +1,18 @@
+* Littelfuse SMBJ6.0A Datasheet-Calibrated Unidirectional 600W TVS Model
+* Reference: SMBJ6.0A (VRWM=6.0V, VBR=6.67..7.37V @ 1mA, VC<=10.3V @ IPP=58.3A)
+* Terminals: 1 = Anode (A), 2 = Cathode (K)
+.SUBCKT SMBJ6_0A 1 2
+D_tvs 1 2 D_SMBJ6_0A
+R_leak 1 2 100Meg
+.MODEL D_SMBJ6_0A D (
++ IS  = 1e-9
++ N   = 1.05
++ RS  = 0.048
++ BV  = 7.0
++ IBV = 1e-3
++ CJO = 1.8e-9
++ VJ  = 0.6
++ M   = 0.33
++ TT  = 5e-9
++ )
+.ENDS SMBJ6_0A

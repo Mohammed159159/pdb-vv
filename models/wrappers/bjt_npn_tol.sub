@@ -1,0 +1,5 @@
+* Tolerance-injectable wrapper for PN2222A NPN BJT (.model PN2222A NPN C B E)
+.subckt PN2222A_TOL C B E vbe_err=0
+V_vbe B_int B DC {vbe_err}
+Qcore C B_int E PN2222A
+.ends PN2222A_TOL
