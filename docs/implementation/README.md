@@ -23,3 +23,29 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
 | **4** | `slice-04-3v3-ldo-crowbar.md` *(planned)* | **Priority 4 (`int04_3v3_ldo_crowbar`):** `AMS1117-3.3` (`u05`), `1N4730A` (`u04`) $\to$ `int04` (ESR stability + `FLT-05` crowbar vs. `F501` PTC) | Planned |
 | **5** | `slice-05-48v-hotplug-tvs.md` *(planned)* | **Priority 5 (`int05_48v_hotplug_tvs`):** `SMCJ58A` (`u04`) $\to$ `int05` (`FLT-08a/b` hot-plug & `J107–J110` arm load-dump + `R111` audit) | Planned |
 | **6** | `slice-06-system-and-hil.md` *(planned)* | **Cross-Domain System & Final Deliverables:** `sys01_star_ground_coupling`, `sys02_brownout_sequencing`, `sys03_fault_propagation`, complete PDR/CDR reports & HIL bench protocol | Planned |
+
+---
+
+## Branching, Releases & Hardware Revisions
+
+1. **Slice Branches → `main`:**
+   - Implement each vertical slice on a short-lived branch off `main` (e.g., `feat/slice-01-19v-ovp`, `feat/slice-02-adc-estop-clamps`) and merge back into `main` once its unit, integration, and report checks pass.
+2. **Release Versioning (`v<HW>.<VV>.<PATCH>`):**
+   - After all slices for a hardware revision are merged into `main`, tag the sign-off commit with an annotated SemVer tag:
+     - **`v1.0.0`** — Initial full V&V baseline for Hardware Revision 1 (`PDB_MERGED` Rev 1).
+     - **`v1.1.0`** — V&V-only update (new test, model fix, or script refinement) on Hardware Revision 1.
+     - **`v1.0.1`** — Documentation, report formatting, or minor fix with no electrical/model change.
+     - **`v2.0.0`** — Hardware Revision 2 (all verified `eco/*` fixes applied + full V&V re-run).
+   - Publish a GitHub/Git Release on each tag with exported deliverables (schematic PDF, BOM, Gerbers, WCCA/derating reports) attached as release assets.
+   - Only create a maintenance branch (`git checkout -b release/v1 v1.0.0`) if an older deployed board requires patches after `main` has moved on to Rev 2.
+3. **Parallel Hardware ECOs (`eco/*` Branches):**
+   - Hardware engineers can fix and re-test any completed slice immediately on an `eco/*` branch (e.g., `eco/19v-ovp`) by running only that slice's export, simulation, and report scripts.
+   - Hold `eco/*` merges until the current revision's baseline (`v1.0.0`) is tagged on `main`, then merge verified `eco/*` branches into `main` for the next hardware release (`v2.0.0`)—avoiding pre-releases.
+4. **ECO & Before/After Verification:**
+   - Do not duplicate `circuits/PDB_MERGED/` into `_backup` folders for new revisions; edit `circuits/PDB_MERGED/` on `eco/*` → `main` after tagging the prior revision.
+   - Document ECO deltas in `CHANGELOG.md` and verify quantitative improvements across revisions using:
+     ```bash
+     git diff v1.0.0..v2.0.0 -- results/metrics/ results/reports/
+     ```
+5. **Repository Size Hygiene:**
+   - Keep `results/raw/` ignored (`.gitignore`). For plots, prefer `.svg` + `.csv` in Git (or `include_plotlyjs="cdn"` for `.html`) and bundle full standalone `.html` / PDF packages as Release assets.
