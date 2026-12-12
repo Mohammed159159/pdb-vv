@@ -2,7 +2,7 @@
 
 This register turns findings already recorded in the verification reports into a short action list. It does not replace those reports or approve a hardware change. `FAIL`, `FLAG`, and pass-with-flag wording below follows the reports. Reported SPICE results are analysis evidence, not hardware qualification; close each item with the stated re-analysis and any required qualified-board test.
 
-**Safety hold:** The HIL report explicitly prohibits applying the full `54.6 V` `FLT-01` fault to the as-built `IRF4905` / `0805` clamp stage. Do not run that fault on the as-built hardware; first implement and review the applicable `ECO-01` and `ECO-02` changes. Do not connect the Jetson until the measured OVP trip is strictly below `20.00 V`.
+**Safety hold:** Do not apply the full `54.6 V` `FLT-01` fault to the as-built `IRF4905` / `0805` clamp stage. Any such verification is limited to an engineering qualification unit, with current-limited supplies and protective shielding, and only after `ECO-01` / `ECO-02` changes are populated and reviewed. Do not connect the Jetson until the measured OVP trip is strictly below `20.00 V`.
 
 ECO priorities below are the priorities assigned in Report 03. Additional findings have no ECO ID or priority assigned by the reports. ECO-10 is a schematic-cleanup item, not a failed/flagged test remediation, so it is intentionally omitted.
 
