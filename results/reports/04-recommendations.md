@@ -187,3 +187,20 @@ Report 03 §2 step 1 describes the idle bring-up check only; it does not define 
 **Close when:** re-analysis meets the peaking/damping criteria across applicable corners, and DC, transient, and thermal effects of any filter change are reviewed before hardware acceptance.
 
 **Sources:** [Report 01, Slice 5](01-traceability-wcca-matrix.md) · [Report 02, Slice 5](02-eee-stress-derating-audit.md) · [impedance plot](../plots/int05_ac_impedance.svg).
+
+## ECO workflow
+
+This register records actions; it does not prescribe how to implement or verify them. Use this sequence for each ECO:
+
+1. **Branch from the tagged baseline.** Create `eco/<short-name>` (for example `eco/19v-ovp`) from `main` after the current baseline tag. Do not mix unrelated ECOs in one branch.
+2. **Apply the change.** Update the circuit/model and any affected test configuration. Do not change a test's acceptance limit to make a result pass.
+3. **Regenerate the evidence.** Run the affected slice tests and the report builder (report-only functions when plots are unchanged), then confirm the metrics diff is the intended one.
+4. **Update this register.** Record the evidence, change the status, and complete the closure check only when the cited evidence exists. Keep unverified items as `CHECK`.
+5. **Record the delta.** Add an entry to `CHANGELOG.md` naming the ECO ID, the changed files, and the before→after result.
+6. **Compare against the baseline.** See [Implementation README, §6](../../docs/implementation/README.md#comparing-releases-and-eco-branches) for the Git and GitHub comparison commands.
+7. **Review and merge.** Follow the branch and hold rules in the [Implementation README](../../docs/implementation/README.md). Do not merge an `eco/*` branch before the current baseline is tagged.
+8. **Tag the next revision.** Tag only after the ECO's closure evidence is recorded and the release-level comparison has been reviewed.
+
+**Evidence rule:** simulation results and datasheet analysis support a disposition but do not by themselves qualify hardware. An ECO remains open until the closure condition in its entry is satisfied and recorded, and the Report 03 safety hold remains in force until its conditions are met.
+
+**Related:** [Implementation roadmap](../../docs/implementation/roadmap.md) tracks pipeline and reporting improvements; they are not ECOs.
