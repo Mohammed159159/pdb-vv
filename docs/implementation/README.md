@@ -24,6 +24,8 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
 | **5** | [slice-05-48v-hotplug-tvs.md](slice-05-48v-hotplug-tvs.md) | **Priority 5 (`int05_48v_hotplug_tvs`):** `SMCJ58A` (`u04`) $\to$ `int05` (`FLT-08a/b` hot-plug & `J107–J110` arm load-dump + `R111` audit) | Done |
 | **6** | [slice-06-system-and-hil.md](slice-06-system-and-hil.md) | **Cross-Domain System & Final Deliverables:** `sys01_star_ground_coupling`, `sys02_brownout_sequencing`, `sys03_fault_propagation`, Reports 01–04 (including the [canonical recommendations/ECO register](../../results/reports/04-recommendations.md)) & HIL bench protocol | Done |
 
+**Pipeline & methodology roadmap:** [roadmap.md](roadmap.md) — planned V&V pipeline and reporting improvements (report integrity, traceability, status semantics, simulation credibility, hardware-qualification boundary). These are process items, separate from the electronics ECO register.
+
 ---
 
 ## Branching, Releases & Hardware Revisions
