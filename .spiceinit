@@ -1,0 +1,8 @@
+* Project-local .spiceinit for Larry PDB V&V (requires cwd=REPO_ROOT)
+* Guarantees CLI ngspice parity with KiCad Eeschema shared ngspice (docs/standards.md §6.3)
+set ngbehavior=ltpsa
+set strict_errorhandling
+set filetype=ascii
+set num_threads=4
+option noinit
+option sparse

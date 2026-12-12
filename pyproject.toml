@@ -1,0 +1,15 @@
+[project]
+name = "pdb-vv"
+version = "0.1.0"
+description = "Larry PDB Verification & Validation (V&V) workspace"
+authors = [
+    { name = "Mohammed159159", email = "mohammedhany300@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "plotly>=7.2.0",
+    "pyyaml>=6.0.4",
+    "scipy>=1.18.1",
+]

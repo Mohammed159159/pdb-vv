@@ -1,0 +1,21 @@
+# KiCad backups and lockfiles
+*-backups/
+*_backup*/
+*.lck
+~*.lck
+
+# Raw ngspice waveforms (regenerated locally via scripts/run_all.py)
+results/raw/*.raw
+results/raw/
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS
+Thumbs.db
+.DS_Store
+.agents

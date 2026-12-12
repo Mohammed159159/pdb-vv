@@ -1,0 +1,4 @@
+[simulator]
+default = "ngspice"
+enabled = ["ngspice"]
+path = "C:\\Users\\Mohammed Hany\\AppData\\Local\\Programs\\ngspice\\Spice64\\bin\\ngspice_con.exe"

@@ -1,0 +1,6 @@
+- [NASA SSRI Knowledge Base | Detailed Design and Analysis > Electrical > Circuit Analysis](https://s3vi.ndc.nasa.gov/ssri-kb/topics/20/)  
+- [SPICE Simulation | KiCad](https://www.kicad.org/discover/spice/)  
+- [_**Part Electrical Stress Analysis**_](https://llis.nasa.gov/lesson/782)  
+- [_**Independent Review of Reliability Analyses**_](https://llis.nasa.gov/lesson/786)
+- [Simulation circuits in KiCad using ngspice - Holger Vogt - KiCon Europe 2024 - YouTube](https://www.youtube.com/watch?v=HaYVDTT7Aoo)
+- [KiCad Eeschema as GUI for ngspice, tutorial for setting up the simulation](https://ngspice.sourceforge.io/ngspice-eeschema.html)  
