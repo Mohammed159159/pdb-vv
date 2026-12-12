@@ -1,0 +1,6 @@
+* Tolerance-injectable wrapper for TI TL431 (.SUBCKT TL431 7[K] 6[A] 11[FDBK])
+* Positive vref_err shifts effective reference threshold upward by +vref_err (V).
+.subckt TL431_TOL K A REF vref_err=0
+V_vref_err REF REF_int DC {vref_err}
+Xcore K A REF_int TL431
+.ends TL431_TOL

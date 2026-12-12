@@ -1,0 +1,12 @@
+* Reference .meas definitions for 19V OVP transient verification (used inside .control after `let`)
+* Expected pre-computed vectors in .control:
+*   let vds_q301 = abs(v(19V_JET) - v(Xdut.19V_JET_F))
+*   let vds_q303 = abs(v(19V_PD)  - v(Xdut.19V_PD_F))
+*   let p_q301   = vds_q301 * abs(i(V_jet_load))
+*   let p_q303   = vds_q303 * abs(i(V_pd_load))
+meas tran v_jet_pk   MAX v(19V_JET)
+meas tran v_pd_pk    MAX v(19V_PD)
+meas tran vds_q301_pk MAX vds_q301
+meas tran vds_q303_pk MAX vds_q303
+meas tran p_q301_pk  MAX p_q301
+meas tran p_q303_pk  MAX p_q303

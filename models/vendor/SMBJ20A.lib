@@ -1,0 +1,18 @@
+* SMBJ20A Datasheet-Calibrated Unidirectional TVS Diode Model
+* Reference: Littelfuse SMBJ Series Datasheet (SMBJ20A: VRWM=20V, VBR=22.2..24.5V @ 1mA, VC_max=32.4V @ 18.6A)
+* Terminals: 1 = Anode (A), 2 = Cathode (K)
+.SUBCKT SMBJ20A 1 2
+D_tvs 1 2 D_SMBJ20A
+R_leak 1 2 100Meg
+.MODEL D_SMBJ20A D (
++ IS  = 5e-10
++ N   = 1.05
++ RS  = 0.45
++ BV  = 23.2
++ IBV = 1e-3
++ CJO = 650e-12
++ VJ  = 0.6
++ M   = 0.33
++ TT  = 5e-9
++ )
+.ENDS SMBJ20A

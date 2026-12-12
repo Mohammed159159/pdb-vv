@@ -1,0 +1,364 @@
+# CIR-INT01: 19V Dual OVP & Pass Switch Integration Test Configuration
+target: int01_19v_ovp
+scope: integration
+subckt_name: INT01_19V_OVP
+
+ports:
+  - "19V_BUS"
+  - "19V_JET"
+  - "19V_PD"
+  - "JET_PWR_OK"
+  - "PD_PWR_OK"
+  - "GNDPWR"
+  - "GNDA"
+
+esr_caps:
+  C301: "30m"
+  C304: "80m"
+  C306: "80m"
+
+fuse_resistances:
+  F302: "30m"
+  F303: "30m"
+
+device_rewrites:
+  D301:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SMBJ20A_TOL A,K
+    wrapper: SMBJ20A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  D302:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> MM1Z12_TOL A,K
+    wrapper: MM1Z12_TOL
+    prefix: X
+    params:
+      vz_err: "0"
+  D303:
+    num_nodes: 2
+    pin_order: [1, 0]
+    wrapper: MM1Z12_TOL
+    prefix: X
+    params:
+      vz_err: "0"
+  Q301:
+    num_nodes: 3
+    pin_order: [1, 0, 2] # KiCad G,D,S -> IRF4905_TOL D,G,S
+    wrapper: IRF4905_TOL
+    prefix: X
+    params:
+      vth_err: "0"
+      rds_add: "1u"
+  Q303:
+    num_nodes: 3
+    pin_order: [1, 0, 2]
+    wrapper: IRF4905_TOL
+    prefix: X
+    params:
+      vth_err: "0"
+      rds_add: "1u"
+  Q302:
+    num_nodes: 3
+    pin_order: [0, 1, 2] # KiCad C,B,E -> BC557_TOL C,B,E
+    wrapper: BC557_TOL
+    prefix: X
+    params:
+      vbe_err: "0"
+  Q304:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BC557_TOL
+    prefix: X
+    params:
+      vbe_err: "0"
+  U301:
+    num_nodes: 3
+    pin_order: [0, 2, 1] # KiCad K,REF,A -> TL431_TOL K,A,REF
+    wrapper: TL431_TOL
+    prefix: X
+    params:
+      vref_err: "0"
+  U302:
+    num_nodes: 3
+    pin_order: [0, 2, 1]
+    wrapper: TL431_TOL
+    prefix: X
+    params:
+      vref_err: "0"
+  LED301:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SPICE Diode A,K
+    wrapper: LED_GREEN
+    prefix: D
+  LED302:
+    num_nodes: 2
+    pin_order: [1, 0]
+    wrapper: LED_GREEN
+    prefix: D
+
+analytical:
+  v_trip_jet: 19.7604
+  v_trip_pd: 21.0079
+  v_jet_pwrok: 2.8983
+  p_q301_ss: 0.180
+  p_q301_9540_ss: 1.053
+  p_q303_ss: 0.500
+  lc_peak_db: 0.0
+
+wcca:
+  temperatures_c: [0.0, 25.0, 85.0]
+  mc_runs: 300
+  mc_seed: 42
+  top_k: 5
+  jet_parameters:
+    - name: r315_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r316_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r317_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r318_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r319_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r320_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: u301_vref_err
+      nominal: 2.495
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.002
+      ta_pos: 0.002
+      ta_type: random
+    - name: d302_vz_err
+      nominal: 12.0
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 670.0
+      tt_type: random
+    - name: q302_vbe_err
+      nominal: 0.65
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.10
+      ti_pos: 0.10
+      ti_type: random
+    - name: q301_vth_err
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: offset
+      abs_min: -1.0
+      abs_max: 1.0
+  pd_parameters:
+    - name: r323_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r324_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r325_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r326_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r327_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r328_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 200.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: u302_vref_err
+      nominal: 2.495
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.002
+      ta_pos: 0.002
+      ta_type: random
+    - name: d303_vz_err
+      nominal: 12.0
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.05
+      ti_pos: 0.05
+      ti_type: random
+      tt_ppm_per_c: 670.0
+      tt_type: random
+    - name: q304_vbe_err
+      nominal: 0.65
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.10
+      ti_pos: 0.10
+      ti_type: random
+    - name: q303_vth_err
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: offset
+      abs_min: -1.0
+      abs_max: 1.0

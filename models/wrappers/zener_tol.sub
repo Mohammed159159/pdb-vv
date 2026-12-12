@@ -1,0 +1,12 @@
+* Tolerance-injectable wrappers for MM1Z12 (BZT52C12) and SMBJ20A
+* MM1Z12_TOL: Terminals A K; positive vz_err increases Zener clamp voltage V(K)-V(A).
+.subckt MM1Z12_TOL A K vz_err=0
+V_vz K K_int DC {vz_err}
+Xcore A K_int BZT52C12
+.ends MM1Z12_TOL
+
+* SMBJ20A_TOL: Terminals A K; open_fault=1 injects 1G open failure mode (latent TVS open).
+.subckt SMBJ20A_TOL A K open_fault=0
+R_open K K_int {if(open_fault>0.5, 1G, 1m)}
+Xcore A K_int SMBJ20A
+.ends SMBJ20A_TOL

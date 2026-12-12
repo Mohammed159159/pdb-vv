@@ -1,0 +1,5 @@
+* Tolerance-injectable wrapper for NXP BC557B PNP BJT (.model BC557B PNP C B E)
+.subckt BC557_TOL C B E vbe_err=0
+V_vbe B B_int DC {vbe_err}
+Qcore C B_int E BC557B
+.ends BC557_TOL

@@ -1,0 +1,11 @@
+id: CIR-U04
+test_case: TC-U04-QUAL
+verifies: [REQ-FUNC-UNIT-04]
+ports: [A, K]
+acceptance:
+  mm1z12_min: 11.4
+  mm1z12_max: 12.6
+  smbj20a_ir_max: 5.0e-6
+  smbj20a_vbr_min: 22.0
+  smbj20a_vbr_max: 24.5
+  smbj20a_vc_max: 32.4

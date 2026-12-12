@@ -1,0 +1,9 @@
+id: CIR-U02
+test_case: TC-U02-QUAL
+verifies: [REQ-FUNC-UNIT-02]
+ports: [D, G, S]
+acceptance:
+  vth_min: -4.0
+  vth_max: -2.0
+  rds_irf4905_max: 0.030
+  rds_irf9540n_max: 0.230
