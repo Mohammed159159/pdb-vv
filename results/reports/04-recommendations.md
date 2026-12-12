@@ -197,10 +197,46 @@ This register records actions; it does not prescribe how to implement or verify 
 3. **Regenerate the evidence.** Run the affected slice tests and the report builder (report-only functions when plots are unchanged), then confirm the metrics diff is the intended one.
 4. **Update this register.** Record the evidence, change the status, and complete the closure check only when the cited evidence exists. Keep unverified items as `CHECK`.
 5. **Record the delta.** Add an entry to `CHANGELOG.md` naming the ECO ID, the changed files, and the before→after result.
-6. **Compare against the baseline.** See [Implementation README, §6](../../docs/implementation/README.md#comparing-releases-and-eco-branches) for the Git and GitHub comparison commands.
+6. **Compare against the baseline.** Use [Comparing results and reports](#comparing-results-and-reports) below; the same procedure is summarized in [Implementation README, §6](../../docs/implementation/README.md#comparing-releases-and-eco-branches).
 7. **Review and merge.** Follow the branch and hold rules in the [Implementation README](../../docs/implementation/README.md). Do not merge an `eco/*` branch before the current baseline is tagged.
 8. **Tag the next revision.** Tag only after the ECO's closure evidence is recorded and the release-level comparison has been reviewed.
 
 **Evidence rule:** simulation results and datasheet analysis support a disposition but do not by themselves qualify hardware. An ECO remains open until the closure condition in its entry is satisfied and recorded, and the Report 03 safety hold remains in force until its conditions are met.
+
+### Comparing results and reports
+
+Use the tagged baseline as the reference for every ECO and release review. Regenerate the reports first so the diff reflects measurement changes, not stale formatting.
+
+**Git:**
+
+```bash
+# Tags, newest first
+git tag --list --sort=-v:refname
+
+# Release vs release (metrics and reports only)
+git diff --stat v1.0.0..v2.0.0 -- results/metrics/ results/reports/
+git diff v1.0.0..v2.0.0 -- results/metrics/ results/reports/
+
+# ECO branch vs the last release
+git diff --stat v1.0.0..eco/19v-ovp -- results/metrics/ results/reports/
+
+# One file, or word-level for CSV readability
+git diff v1.0.0..eco/19v-ovp -- results/metrics/int01_flt.csv
+git diff --word-diff v1.0.0..eco/19v-ovp -- results/metrics/int01_flt.csv
+
+# Inspect a file at a tag without checking it out
+git show v1.0.0:results/metrics/int01_flt.csv
+```
+
+`A..B` compares the two trees directly; `A...B` compares from the merge base and is the usual choice when reviewing a branch. `results/raw/` is ignored, so these diffs cover tracked metrics and reports only.
+
+**GitHub:**
+
+- `/tags` and `/releases` list the tagged points.
+- `/compare/v1.0.0...eco/19v-ovp` opens a branch comparison; `/compare/v1.0.0...v2.0.0` compares releases.
+- Browse a tagged file at `/blob/v1.0.0/results/metrics/int01_flt.csv`.
+- The compare view can filter by path. For large CSVs, download both revisions and use a CSV-aware diff.
+
+Record the comparison link in the ECO entry when closure is signed off.
 
 **Related:** [Implementation roadmap](../../docs/implementation/roadmap.md) tracks pipeline and reporting improvements; they are not ECOs.
