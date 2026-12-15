@@ -1,18 +1,19 @@
 metric,analytical,spice,pct_diff,limit,status
-v3v3_nom_100ma_25C_V,3.2650,3.2635,0.04%,"[3.20, 3.40] (<=5% Gate)",PASS
+v3v3_nom_100ma_25C_V,3.2650,3.2635,0.05%,"[3.20, 3.40] (<=5% Gate)",PASS
 v_ldo_out_500ma_25C_V,3.3000,3.2990,0.03%,"[3.20, 3.40]",PASS
 v3v3_post_ptc_500ma_V,3.1250,3.1235,0.05%,"[3.20, 3.40] (F501 drop flag)",FLAG_PTC_DROP
-i_d501_nom_25C_uA,27.5,27.21,1.07%,< 100 uA,PASS
+i_crowbar_nom_25C_uA,222.0,223.33,0.60%,< 300 uA (OFF at 3.3V),PASS
+v_crowbar_trip_V,3.668,3.6901,0.60%,"[3.55, 3.80] V (<=5% Gate)",PASS
 p_u501_500ma_W,0.8500,0.8505,0.06%,info (needs copper tab <= 29 C/W @ 85 C),INFO
 i_led501_nom_mA,1.300,1.361,4.72%,<= 5% Gate,PASS
-step_v_ldo_out_range_V,"[3.20, 3.40]","[3.2678, 3.3202]",ring=NO_RINGING (pp=0.00mV),"[3.20, 3.40], zero sust. ring",PASS
-step_v3v3_post_ptc_range_V,"[3.12, 3.40]","[3.1152, 3.3162]",—,3.20-3.40 (flags F501 @ 500 mA),FLAG_PTC_DROP
-pm_gm_T0_esr_0p5,fz=14469 Hz,"PM=68.23 deg, GM=26.29 dB, fc=269.9 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T25_esr_0p05,fz=144686 Hz,"PM=30.54 deg, GM=53.63 dB, fc=83.6 kHz",—,<45 deg (ceramic instability),PASS
-pm_gm_T25_esr_0p1,fz=72343 Hz,"PM=51.79 deg, GM=45.02 dB, fc=98.0 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T25_esr_0p25,fz=28937 Hz,"PM=70.67 deg, GM=33.72 dB, fc=169.0 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T25_esr_0p5,fz=14469 Hz,"PM=68.66 deg, GM=26.44 dB, fc=261.6 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T25_esr_1p0,fz=7234 Hz,"PM=61.57 deg, GM=20.92 dB, fc=360.9 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T25_esr_2p5,fz=2894 Hz,"PM=52.50 deg, GM=16.37 dB, fc=463.0 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T25_esr_5p0,fz=1447 Hz,"PM=47.94 deg, GM=14.52 dB, fc=509.4 kHz",—,>=45 deg / >=6 dB,PASS
-pm_gm_T85_esr_0p5,fz=14469 Hz,"PM=69.59 deg, GM=26.82 dB, fc=243.5 kHz",—,>=45 deg / >=6 dB,PASS
+step_v_ldo_out_range_V,"[3.20, 3.40]","[3.2680, 3.3202]",ring=NO_RINGING (pp=0.00mV),"[3.20, 3.40], zero sust. ring",PASS
+step_v3v3_post_ptc_range_V,"[3.12, 3.40]","[3.1151, 3.3161]",—,3.20-3.40 (flags F501 @ 500 mA),FLAG_PTC_DROP
+pm_gm_T0_esr_0p5,fz=14469 Hz,"PM=68.22 deg, GM=26.29 dB, fc=270.1 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T25_esr_0p05,fz=144686 Hz,"PM=30.55 deg, GM=53.62 dB, fc=83.6 kHz",—,<45 deg (ceramic instability),PASS
+pm_gm_T25_esr_0p1,fz=72343 Hz,"PM=51.81 deg, GM=45.02 dB, fc=98.0 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T25_esr_0p25,fz=28937 Hz,"PM=70.67 deg, GM=33.72 dB, fc=169.1 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T25_esr_0p5,fz=14469 Hz,"PM=68.65 deg, GM=26.44 dB, fc=261.8 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T25_esr_1p0,fz=7234 Hz,"PM=61.56 deg, GM=20.93 dB, fc=361.1 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T25_esr_2p5,fz=2894 Hz,"PM=52.50 deg, GM=16.38 dB, fc=463.1 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T25_esr_5p0,fz=1447 Hz,"PM=47.96 deg, GM=14.53 dB, fc=509.5 kHz",—,>=45 deg / >=6 dB,PASS
+pm_gm_T85_esr_0p5,fz=14469 Hz,"PM=69.58 deg, GM=26.82 dB, fc=243.7 kHz",—,>=45 deg / >=6 dB,PASS

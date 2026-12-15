@@ -20,11 +20,11 @@ Every sense divider reduces to $G = \frac{R_{\text{bot}}}{R_{\text{top}} + R_{\t
 | **`ON_OFF_BTN`** | `R215=10k` pull-up + `R214=1k` | `C214=100n` | — | `3.300 V` rel / `0.300 V` pressed (`0 V` in) | `0.909–10 kΩ` | **`159–1751 Hz`** | `ESP32 GPIO16` |
 
 ### `R111` Steady-State Power Audit (`48V_ACTUATOR = 54.6 V`)
-$$P_{R111} \approx \frac{(54.6 - V_{F,\text{LED}})^2}{R_{111}} \approx \frac{(54.6 - 2.0)^2}{22000} = \mathbf{0.1258\text{ W}}$$
-For an `0.25 W` `1206` resistor at `50%` derating (`0.125 W`), `0.1258 W` is **right at / slightly above the `50%` IPC-9592B limit** (`50.3%` load ratio) and warrants flagging (`27k–33k` or `0.5 W` `1206`).
+$$P_{R111} \approx \frac{(54.6 - V_{F,\text{LED}})^2}{R_{111}} \approx \frac{(54.6 - 2.0)^2}{33000} = \mathbf{0.0838\text{ W}}$$
+For a `0.25 W` `1206` resistor at `50%` derating (`0.125 W`), `0.0838 W` (`33.5%` load ratio) satisfies IPC-9592B derating cleanly.
 
 ### Fault-Injection Analytical Predictions (`sim/stimuli/adc_pin_esd.inc` Termination)
-- **`FLT-04` (`V48_ACT = 94 V` surge into `BUS_VOLTAGE`):** Open-circuit divider voltage $94 \times \frac{10}{210} = 4.476\text{ V}$, clamped by external `D104` (`BAT54S` upper diode to `3.3 V`) to **`~3.52–3.56 V ≤ 3.60 V`** with $I_{D104} \approx \frac{94 - 3.55}{200\text{k}} - \frac{3.55}{10\text{k}} \approx \mathbf{97\,\mu\text{A}}$ and essentially zero MCU ESD current (`< 10 uA`).
-- **`FLT-03` (`ESTOP_LOOP = 21 V` / `25 V` into unclamped `ESTOP_OK`):** Open-circuit Thevenin voltage reaches **`4.884 V`** (@ `21 V`) and **`5.814 V`** (@ `25 V`), violating the `3.6 V` ESP32-S3 AMR (**FAIL — mandate external `BAT54S`/Zener clamp**) and clamping solely via ESP32 internal ESD diode at `~3.85 V` (`~40–66 uA`). Adding a `BAT54S` holds `GPIO15 <= 3.55 V` with `I_ESD < 5 uA`.
-- **`FLT-09` (`R108` open on `ACS758-050B`):** At `+50 A` (`VSNS_48I = 4.5 V`), `R101 = 10k` feeds `ADS1115` ESD clamp: $I_{\text{ESD}} \approx \frac{4.5 - 3.6}{10\text{k}} \approx \mathbf{80\text{–}90\,\mu\text{A}} \ll 10\text{ mA}$, pulling `AIN0` to `~3.65–3.70 V` (`MUX` crosstalk risk).
-- **`FLT-01` Cross-Check (`ADC_V19` @ `54.6 V`):** Open-circuit $54.6 \times \frac{12}{112} = \mathbf{5.850\text{ V}}$, clamped by `GPIO6` ESD to `~3.85 V` (`~167 uA` — recommend adding `BAT54S` clamp).
+- **`FLT-04` (`V48_ACT = 94 V` surge into `BUS_VOLTAGE`):** Open-circuit divider voltage $94 \times \frac{10}{210} = 4.476\text{ V}$, clamped by external `D104` (`BAT54S` upper diode to `3.3 V`) to **`~3.52–3.56 V ≤ 3.60 V`** with $I_{D104} \approx \mathbf{97\,\mu\text{A}}$ and essentially zero MCU ESD current (`< 10 uA`).
+- **`FLT-03` (`ESTOP_LOOP = 21 V` / `25 V` into `ESTOP_OK`):** Rev 2 adds external `D202` (`BAT54S`), holding `GPIO15 <= 3.55 V` with `I_ESD < 10 uA`.
+- **`FLT-09` (`R108` open on `ACS758-050B`):** At `+50 A` (`VSNS_48I = 4.5 V`), Rev 2 adds `D105` (`BAT54S`) on `ACT_I` (`D305`/`D203`/`D403` on the other current sense channels), clamping `AIN0 <= 3.55 V`.
+- **`FLT-01` Cross-Check (`ADC_V19` @ `54.6 V`):** Rev 2 adds `D304` (`BAT54S`), holding `GPIO6 <= 3.55 V` during a `54.6 V` buck short on `19V_JET_BUS`.

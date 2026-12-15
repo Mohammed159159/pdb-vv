@@ -1,4 +1,4 @@
-# CIR-INT04: 3.3V LDO Stability & 5V Crowbar Test Configuration
+# CIR-INT04: 3.3V LDO Stability & Active SCR Crowbar Test Configuration (Rev 2)
 target: int04_3v3_ldo_crowbar
 scope: integration
 subckt_name: INT04_3V3_LDO_CROWBAR
@@ -25,13 +25,26 @@ device_rewrites:
     params:
       vout_err: "0"
       ac_inj: "0"
-  D501:
-    num_nodes: 2
-    pin_order: [1, 0] # KiCad 1=K, 2=A -> ZENER_1N4730A_TOL A,K
-    wrapper: ZENER_1N4730A_TOL
+  U502:
+    num_nodes: 3
+    pin_order: [2, 1, 0] # KiCad TO-92 1=REF, 2=A, 3=K -> TL431_TOL K,A,REF
+    wrapper: TL431_TOL
     prefix: X
     params:
-      vz_err: "0"
+      vref_err: "0"
+  Q502:
+    num_nodes: 3
+    pin_order: [0, 1, 2] # KiCad 1=C, 2=B, 3=E -> BC557_TOL C,B,E
+    wrapper: BC557_TOL
+    prefix: X
+    params:
+      vbe_err: "0"
+  Q501:
+    num_nodes: 3
+    pin_order: [1, 2, 0] # KiCad 1=K, 2=A, 3=G -> BT151_TOL A,G,K
+    wrapper: BT151_TOL
+    prefix: X
+    params:
       open_fault: "0"
   LED501:
     num_nodes: 2
@@ -41,7 +54,8 @@ device_rewrites:
 
 analytical:
   v3v3_nom_100ma: 3.265
-  i_d501_nom_ua_max: 100.0
+  i_crowbar_nom_ua_max: 300.0
+  v_crowbar_trip_v: 3.668
   p_u501_500ma: 0.850
   i_led501_nom_ma: 1.30
   fz_esr_0p5_hz: 14468.6

@@ -17,8 +17,13 @@ def _common_includes() -> str:
     return """.include "models/vendor/BAT54S.lib"
 .include "models/vendor/LED_GREEN.lib"
 .include "models/vendor/AMS1117_3V3.lib"
-.include "models/vendor/1N4730A.lib"
+.include "models/vendor/TL431.lib"
+.include "models/vendor/BC557B.lib"
+.include "models/vendor/BT151_600R.lib"
 .include "models/wrappers/zener_tol.sub"
+.include "models/wrappers/tl431_tol.sub"
+.include "models/wrappers/bjt_pnp_tol.sub"
+.include "models/wrappers/scr_tol.sub"
 .include "models/wrappers/ntc_tol.sub"
 .include "models/wrappers/ldo_tol.sub"
 .include "sim/stimuli/adc_pin_esd.inc"
@@ -41,7 +46,7 @@ def _run_prop_case(
 X_d_est_fix 0 V3V3_OUT ESTOP_OK BAT54S_TOL vf_err=0
 X_d_adc19_fix 0 V3V3_OUT ADC_V19 BAT54S_TOL vf_err=0"""
         if add_clamps
-        else "* As-built PDB_MERGED: ESTOP_OK & ADC_V19 have no external BAT54S clamp"
+        else "* Rev 2 PDB_MERGED: D202 (ESTOP_OK) & D304 (ADC_V19) BAT54S clamps built into INT02"
     )
     wr_line = (
         f"wrdata {wave_rel} v(V3V3_OUT) v(BUS_VOLTAGE) v(ESTOP_OK) v(ADC_V19) i_esd_gpio15_ma i_esd_ads_ma"
@@ -59,7 +64,7 @@ V_48 V48_ACT 0 {v48_expr}
 V_est ESTOP_LOOP 0 {v12_estop_expr}
 V_19 V19_BUS 0 {v19_expr}
 
-* Lightly loaded non-sinking 3.3V LDO (U501 AMS1117-3.3 -> F501 -> D501 1N4730A)
+* Lightly loaded non-sinking 3.3V LDO (U501 AMS1117-3.3 -> F501 -> Q501 BT151-600R SCR crowbar)
 X_int04 V5_RAIL V3V3_OUT V_LDO_OUT GPIO_PULLUPS 0 INT04_3V3_LDO_CROWBAR c503_esr=0.5 f501_r=350m
 I_3v3_load V3V3_OUT 0 DC {i_3v3_load_a}
 X_esd_pu GPIO_PULLUPS VDD_ESP 0 ADC_PIN_ESD
@@ -144,7 +149,7 @@ def run() -> bool:
             None,
         ),
         (
-            "SCEN_B_ESTOP_21V_AS_BUILT",
+            "SCEN_B_ESTOP_21V_REV2",
             "DC 54.6",
             "PULSE(12 21 100u 10u 10u 10m 20m)",
             "DC 19",
@@ -153,7 +158,7 @@ def run() -> bool:
             None,
         ),
         (
-            "SCEN_B_ESTOP_25V_AS_BUILT",
+            "SCEN_B_ESTOP_25V_REV2",
             "DC 54.6",
             "PULSE(12 25 100u 10u 10u 10m 20m)",
             "DC 19",
@@ -162,48 +167,21 @@ def run() -> bool:
             None,
         ),
         (
-            "SCEN_B_ESTOP_21V_BAT54S_FIX",
-            "DC 54.6",
-            "PULSE(12 21 100u 10u 10u 10m 20m)",
-            "DC 19",
-            0.010,
-            True,
-            None,
-        ),
-        (
-            "SCEN_B_ESTOP_25V_BAT54S_FIX",
-            "DC 54.6",
-            "PULSE(12 25 100u 10u 10u 10m 20m)",
-            "DC 19",
-            0.010,
-            True,
-            None,
-        ),
-        (
-            "SCEN_C_COMBINED_AS_BUILT_10MA",
+            "SCEN_C_COMBINED_10MA",
             "PULSE(54.6 94 100u 10u 10u 10m 20m)",
             "PULSE(12 21 100u 10u 10u 10m 20m)",
             "PULSE(19 54.6 100u 10u 10u 10m 20m)",
             0.010,
             False,
-            "results/metrics/sys03_asbuilt_wave.csv",
-        ),
-        (
-            "SCEN_C_COMBINED_BAT54S_FIX_10MA",
-            "PULSE(54.6 94 100u 10u 10u 10m 20m)",
-            "PULSE(12 21 100u 10u 10u 10m 20m)",
-            "PULSE(19 54.6 100u 10u 10u 10m 20m)",
-            0.010,
-            True,
             "results/metrics/sys03_fault_prop_wave.csv",
         ),
         (
-            "SCEN_C_COMBINED_BAT54S_FIX_2MA",
+            "SCEN_C_COMBINED_2MA_SLEEP",
             "PULSE(54.6 94 100u 10u 10u 10m 20m)",
             "PULSE(12 21 100u 10u 10u 10m 20m)",
             "PULSE(19 54.6 100u 10u 10u 10m 20m)",
             0.002,
-            True,
+            False,
             None,
         ),
     ]
@@ -241,14 +219,14 @@ def run() -> bool:
             }
         )
 
-    # tmax/10 check on Scenario C fixed wave
+    # tmax/10 check on Scenario C Rev 2 wave
     _run_prop_case(
         "sys03_c_fine",
         "PULSE(54.6 94 100u 10u 10u 10m 20m)",
         "PULSE(12 21 100u 10u 10u 10m 20m)",
         "PULSE(19 54.6 100u 10u 10u 10m 20m)",
         0.010,
-        True,
+        False,
         "100n",
         "results/raw/system/sys03_fault_propagation/sys03_fine_wave.csv",
     )

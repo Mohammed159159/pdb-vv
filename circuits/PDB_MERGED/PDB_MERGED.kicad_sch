@@ -9,6 +9,7 @@
 		(date "2026-11-28")
 		(rev "A")
 		(company "ASU Mechatronics")
+		(comment 1 "PREFINAL release 2026-12-15 – full PDB, not for production")
 	)
 	(lib_symbols)
 	(text "Larry PDB — rails and reference-designator codes\n\nAll bucks (48->5V, 48->12V, 48->19V) are off-board. PDB inputs: 48V (J103 XT90, arms only), 19V (J301), 12V (J205), 5V (J405).\nCodes: 48V=1xx, 12V/E-stop=2xx, 19V=3xx, 5V=4xx, 3.3V=5xx, MCU=6xx.\nGNDA and GNDPWR are joined ONLY at NT101 (MOTOR_RAIL, near J103)."

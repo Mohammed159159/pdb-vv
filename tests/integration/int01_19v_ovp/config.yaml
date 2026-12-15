@@ -1,10 +1,11 @@
-# CIR-INT01: 19V Dual OVP & Pass Switch Integration Test Configuration
+# CIR-INT01: 19V Dual Split-Input OVP & Pass Switch Integration Test Configuration (Rev 2)
 target: int01_19v_ovp
 scope: integration
 subckt_name: INT01_19V_OVP
 
 ports:
-  - "19V_BUS"
+  - "19V_JET_BUS"
+  - "19V5_PD_BUS"
   - "19V_JET"
   - "19V_PD"
   - "JET_PWR_OK"
@@ -14,6 +15,7 @@ ports:
 
 esr_caps:
   C301: "30m"
+  C308: "30m"
   C304: "80m"
   C306: "80m"
 
@@ -24,8 +26,15 @@ fuse_resistances:
 device_rewrites:
   D301:
     num_nodes: 2
-    pin_order: [1, 0] # KiCad K,A -> SMBJ20A_TOL A,K
-    wrapper: SMBJ20A_TOL
+    pin_order: [1, 0] # KiCad K,A -> SMBJ22A_TOL A,K
+    wrapper: SMBJ22A_TOL
+    prefix: X
+    params:
+      open_fault: "0"
+  D308:
+    num_nodes: 2
+    pin_order: [1, 0] # KiCad K,A -> SMBJ22A_TOL A,K
+    wrapper: SMBJ22A_TOL
     prefix: X
     params:
       open_fault: "0"
@@ -87,6 +96,36 @@ device_rewrites:
     prefix: X
     params:
       vref_err: "0"
+  RV301:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: TRIMMER_R
+    prefix: X
+    params:
+      r_val: "7.62k"
+      scale: "1.0"
+  RV302:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: TRIMMER_R
+    prefix: X
+    params:
+      r_val: "5.44k"
+      scale: "1.0"
+  J305:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: OVP_BYP_HDR
+    prefix: X
+    params:
+      mode: "0"
+  J308:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: OVP_BYP_HDR
+    prefix: X
+    params:
+      mode: "0"
   LED301:
     num_nodes: 2
     pin_order: [1, 0] # KiCad K,A -> SPICE Diode A,K
@@ -99,8 +138,10 @@ device_rewrites:
     prefix: D
 
 analytical:
-  v_trip_jet: 19.7604
-  v_trip_pd: 21.0079
+  v_trip_jet: 20.00
+  v_trip_pd: 21.00
+  v_hyst_jet: 0.37
+  v_hyst_pd: 0.39
   v_jet_pwrok: 2.8983
   p_q301_ss: 0.180
   p_q301_9540_ss: 1.053
@@ -112,13 +153,14 @@ wcca:
   mc_runs: 300
   mc_seed: 42
   top_k: 5
+  # Post-calibration EOL drift (bench-trimmed at 25 C; residual = cal precision + tempco + aging)
   jet_parameters:
     - name: r315_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.001
+      ti_pos: 0.001
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -128,12 +170,12 @@ wcca:
       to_neg: 0.002
       to_pos: 0.002
       to_type: random
-    - name: r316_scale
+    - name: rv301_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.005
+      ti_pos: 0.005
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -147,8 +189,8 @@ wcca:
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.001
+      ti_pos: 0.001
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -158,57 +200,36 @@ wcca:
       to_neg: 0.002
       to_pos: 0.002
       to_type: random
-    - name: r318_scale
+    - name: r331_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.05
-      ti_pos: 0.05
+      ti_neg: 0.01
+      ti_pos: 0.01
       ti_type: random
-      tt_ppm_per_c: 200.0
+      tt_ppm_per_c: 100.0
       tt_type: random
-      ta_neg: 0.01
-      ta_pos: 0.01
+      ta_neg: 0.005
+      ta_pos: 0.005
       ta_type: random
-      to_neg: 0.002
-      to_pos: 0.002
-      to_type: random
-    - name: r319_scale
+    - name: r332_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.05
-      ti_pos: 0.05
+      ti_neg: 0.01
+      ti_pos: 0.01
       ti_type: random
-      tt_ppm_per_c: 200.0
+      tt_ppm_per_c: 100.0
       tt_type: random
-      ta_neg: 0.01
-      ta_pos: 0.01
+      ta_neg: 0.005
+      ta_pos: 0.005
       ta_type: random
-      to_neg: 0.002
-      to_pos: 0.002
-      to_type: random
-    - name: r320_scale
-      nominal: 1.0
-      distribution: normal_3sigma
-      mode: scale
-      ti_neg: 0.05
-      ti_pos: 0.05
-      ti_type: random
-      tt_ppm_per_c: 200.0
-      tt_type: random
-      ta_neg: 0.01
-      ta_pos: 0.01
-      ta_type: random
-      to_neg: 0.002
-      to_pos: 0.002
-      to_type: random
     - name: u301_vref_err
       nominal: 2.495
       distribution: normal_3sigma
       mode: offset
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.001
+      ti_pos: 0.001
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -242,8 +263,8 @@ wcca:
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.001
+      ti_pos: 0.001
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -253,12 +274,12 @@ wcca:
       to_neg: 0.002
       to_pos: 0.002
       to_type: random
-    - name: r324_scale
+    - name: rv302_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.005
+      ti_pos: 0.005
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -272,8 +293,8 @@ wcca:
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.001
+      ti_pos: 0.001
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -283,57 +304,36 @@ wcca:
       to_neg: 0.002
       to_pos: 0.002
       to_type: random
-    - name: r326_scale
+    - name: r333_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.05
-      ti_pos: 0.05
+      ti_neg: 0.01
+      ti_pos: 0.01
       ti_type: random
-      tt_ppm_per_c: 200.0
+      tt_ppm_per_c: 100.0
       tt_type: random
-      ta_neg: 0.01
-      ta_pos: 0.01
+      ta_neg: 0.005
+      ta_pos: 0.005
       ta_type: random
-      to_neg: 0.002
-      to_pos: 0.002
-      to_type: random
-    - name: r327_scale
+    - name: r334_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale
-      ti_neg: 0.05
-      ti_pos: 0.05
+      ti_neg: 0.01
+      ti_pos: 0.01
       ti_type: random
-      tt_ppm_per_c: 200.0
+      tt_ppm_per_c: 100.0
       tt_type: random
-      ta_neg: 0.01
-      ta_pos: 0.01
+      ta_neg: 0.005
+      ta_pos: 0.005
       ta_type: random
-      to_neg: 0.002
-      to_pos: 0.002
-      to_type: random
-    - name: r328_scale
-      nominal: 1.0
-      distribution: normal_3sigma
-      mode: scale
-      ti_neg: 0.05
-      ti_pos: 0.05
-      ti_type: random
-      tt_ppm_per_c: 200.0
-      tt_type: random
-      ta_neg: 0.01
-      ta_pos: 0.01
-      ta_type: random
-      to_neg: 0.002
-      to_pos: 0.002
-      to_type: random
     - name: u302_vref_err
       nominal: 2.495
       distribution: normal_3sigma
       mode: offset
-      ti_neg: 0.01
-      ti_pos: 0.01
+      ti_neg: 0.001
+      ti_pos: 0.001
       ti_type: random
       tt_ppm_per_c: 100.0
       tt_type: random
@@ -362,3 +362,102 @@ wcca:
       mode: offset
       abs_min: -1.0
       abs_max: 1.0
+  # Uncalibrated EOL spread (1% resistors, 10% trimmer, +/-2% plain TL431)
+  jet_uncal_parameters:
+    - name: r315_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+    - name: rv301_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.10
+      ti_pos: 0.10
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+    - name: r317_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+    - name: u301_vref_err
+      nominal: 2.495
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.02
+      ti_pos: 0.02
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.002
+      ta_pos: 0.002
+      ta_type: random
+  pd_uncal_parameters:
+    - name: r323_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+    - name: rv302_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.10
+      ti_pos: 0.10
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.01
+      ta_pos: 0.01
+      ta_type: random
+    - name: r325_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+    - name: u302_vref_err
+      nominal: 2.495
+      distribution: normal_3sigma
+      mode: offset
+      ti_neg: 0.02
+      ti_pos: 0.02
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.002
+      ta_pos: 0.002
+      ta_type: random

@@ -1,0 +1,19 @@
+* Tolerance-injectable wrappers for BT151-600R SCR, Bourns 3296W trimmer, and 1x3 OVP bypass header
+* BT151_TOL: Terminals A G K; open_fault=1 injects 1G open failure mode (latent SCR open).
+.subckt BT151_TOL A G K open_fault=0
+R_open A A_int {if(open_fault>0.5, 1G, 1m)}
+Xcore A_int G K BT151_600R
+.ends BT151_TOL
+
+* TRIMMER_R: Bourns 3296W-1-103 variable resistor (pin 1 = top, pins 2 & 3 = wiper+end)
+.subckt TRIMMER_R P1 P2 P3 r_val=5k scale=1.0
+R_trim P1 P2 {max(r_val * scale, 1.0)}
+R_wb P2 P3 1m
+.ends TRIMMER_R
+
+* OVP_BYP_HDR: 1x3 OVP bypass header (1=DIV, 2=REF, 3=GNDPWR)
+* mode=0 -> NORM (1-2 shorted); mode=1 -> BYP (2-3 shorted); mode=2 -> NO_SHUNT (all open)
+.subckt OVP_BYP_HDR P1 P2 P3 mode=0
+R_12 P1 P2 {if(mode<0.5, 1m, 1G)}
+R_23 P2 P3 {if(abs(mode-1.0)<0.5, 1m, 1G)}
+.ends OVP_BYP_HDR

@@ -24,3 +24,13 @@ acceptance:
   smcj58a_vbr_min: 64.4
   smcj58a_vbr_max: 71.2
   smcj58a_vc_max: 93.6
+  smbj22a_ir_max: 5.0e-6
+  smbj22a_vbr_min: 24.4
+  smbj22a_vbr_max: 26.9
+  smbj22a_vc_max: 35.5
+  bt151_ioff_5v2_max: 5.0e-6
+  bt151_igt_max: 0.015
+  bt151_vgt_max: 1.50
+  bt151_vt_3a_max: 1.50
+  bt151_vt_23a_max: 1.75
+  bt151_vlatch_max: 1.50

@@ -199,7 +199,7 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
   let gain_estop_ok = v(ESTOP_OK) / 12.0
   let v_ntc_25c = v(NTC_48V)
   let v_btn_rel = v(ON_OFF_BTN)
-  let p_r111_54v6 = ((v(V48_ACT) - v(x_dut.net__led101_a_)) * (v(V48_ACT) - v(x_dut.net__led101_a_))) / 22000
+  let p_r111_54v6 = ((v(V48_ACT) - v(x_dut.net__led101_a_)) * (v(V48_ACT) - v(x_dut.net__led101_a_))) / 33000
   print gain_bus_v gain_act_i gain_v12_i gain_v19_i gain_v5_i gain_adcv19 gain_adcv5 gain_estop_ok v_ntc_25c v_btn_rel p_r111_54v6
 
   alter R_btn = 1m
@@ -461,10 +461,13 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
     quit 1
   end
   let i_esd_bus = abs(i(V_esd_bus))
-  let v_bus_open_est = 94.0 * 10.0 / 210.0
+  let v_r109 = abs(v(V48_ACT) - v(BUS_VOLTAGE))
+  let p_r109 = (v_r109 * v_r109) / 200000
   meas tran v_pin_pk MAX v(BUS_VOLTAGE)
   meas tran i_esd_pk MAX i_esd_bus
-  print v_pin_pk i_esd_pk
+  meas tran v_r109_pk MAX v_r109
+  meas tran p_r109_pk MAX p_r109
+  print v_pin_pk i_esd_pk v_r109_pk p_r109_pk
   wrdata {flt_wave_rel} v(V48_ACT) v(BUS_VOLTAGE) i_esd_bus
   quit 0
 .endc
@@ -474,7 +477,8 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
     m04 = r04.measurements
     rows.append([
         "FLT-04_BUS_SURGE_94V", "BUS_VOLTAGE (AIN3)", "4.476", f"{m04['v_pin_pk']:.4f}",
-        f"{m04['i_esd_pk']*1e6:.2f}", "<= 3.60 V, << 10 mA",
+        f"{m04['i_esd_pk']*1e6:.2f}", f"{m04['v_r109_pk']:.3f}", f"{m04['p_r109_pk']:.5f}",
+        "<= 3.60 V, << 10 mA",
         "PASS" if (m04["v_pin_pk"] <= 3.60 and m04["i_esd_pk"] < 1e-4) else "FAIL",
     ])
 
@@ -490,8 +494,9 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
         v19: float = 19.0,
         vestop: float = 12.0,
         vi48: float = 2.5,
+        vi19: float = 2.5,
+        vi12: float = 2.5,
         extra_ckt: str = "",
-        force_fail_tag: str | None = None,
     ) -> list[str]:
         deck = f"""* TC-INT02-FLT: {scenario}
 .include "sim/options/default_trap.inc"
@@ -504,8 +509,8 @@ Vestop_s ESTOP_LOOP 0 DC {vestop}
 V5_s V5_RAIL 0 DC 5.0
 V33_s V3V3_RAIL 0 DC 3.3
 Vi48 VSNS_48I 0 DC {vi48}
-Vi12 VSNS_12I 0 DC 2.5
-Vi19 VSNS_19I 0 DC 2.5
+Vi12 VSNS_12I 0 DC {vi12}
+Vi19 VSNS_19I 0 DC {vi19}
 Vi5  VSNS_5I  0 DC 2.5
 R_btn BTN_IN 0 1G
 
@@ -530,41 +535,42 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
         r = run_deck_text(deck, WORK_DIR, stem, timeout=60)
         vp = float(r.measurements["v_pin"])
         ie = float(r.measurements["i_esd"])
-        if force_fail_tag:
-            status = force_fail_tag
-        else:
-            status = "PASS" if (vp <= 3.60 and ie < 5e-4) else "FAIL_AMR_EXCEEDED"
+        status = "PASS" if (vp <= 3.60 and ie < 5e-4) else "FAIL_AMR_EXCEEDED"
         return [
             scenario, target_pin, f"{v_thevenin:.3f}", f"{vp:.4f}",
-            f"{ie*1e6:.2f}", "<= 3.60 V, << 10 mA", status,
+            f"{ie*1e6:.2f}", "0.0", "0.0", "<= 3.60 V, << 10 mA", status,
         ]
 
-    rows.append(_dc_fault("flt03_21v_unclamped", "FLT-03_ESTOP_21V_UNCLAMPED", "ESTOP_OK (GPIO15)", "ESTOP_OK", "V_esd_estop", 21.0 * 10.0 / 43.0, vestop=21.0))
-    rows.append(_dc_fault("flt03_25v_unclamped", "FLT-03_ESTOP_25V_UNCLAMPED", "ESTOP_OK (GPIO15)", "ESTOP_OK", "V_esd_estop", 25.0 * 10.0 / 43.0, vestop=25.0))
+    rows.append(_dc_fault("flt03_21v", "FLT-03_ESTOP_21V", "ESTOP_OK (GPIO15, D202)", "ESTOP_OK", "V_esd_estop", 21.0 * 10.0 / 43.0, vestop=21.0))
+    rows.append(_dc_fault("flt03_25v", "FLT-03_ESTOP_25V", "ESTOP_OK (GPIO15, D202)", "ESTOP_OK", "V_esd_estop", 25.0 * 10.0 / 43.0, vestop=25.0))
     rows.append(_dc_fault(
-        "flt03_25v_bat54s", "FLT-03_ESTOP_25V_WITH_BAT54S", "ESTOP_OK (GPIO15 + BAT54S)", "ESTOP_OK", "V_esd_estop", 25.0 * 10.0 / 43.0,
-        vestop=25.0, extra_ckt="X_fix_estop 0 V3V3_RAIL ESTOP_OK BAT54S_TOL vf_err=0",
-    ))
-    rows.append(_dc_fault(
-        "flt09_open_2v5", "FLT-09_ACS758_OPEN_2V5", "ACT_I (AIN0)", "ACT_I", "V_esd_acti", 2.5,
+        "flt09_open_2v5", "FLT-09_ACS758_OPEN_2V5", "ACT_I (AIN0, D105)", "ACT_I", "V_esd_acti", 2.5,
         extra_params="r108_scale=1e5", vi48=2.5,
     ))
     rows.append(_dc_fault(
-        "flt09_open_4v5", "FLT-09_ACS758_OPEN_4V5", "ACT_I (AIN0)", "ACT_I", "V_esd_acti", 4.5,
-        extra_params="r108_scale=1e5", vi48=4.5, force_fail_tag="FLAG_MUX_CROSSTALK (>3.6V)",
+        "flt09_open_4v5", "FLT-09_ACS758_OPEN_4V5", "ACT_I (AIN0, D105)", "ACT_I", "V_esd_acti", 4.5,
+        extra_params="r108_scale=1e5", vi48=4.5,
     ))
     rows.append(_dc_fault(
-        "flt01_adcv19_54v6", "FLT-01_ADCV19_54V6", "ADC_V19 (GPIO6)", "ADC_V19", "V_esd_adcv19", 54.6 * 12.0 / 112.0,
+        "flt09_ijet_4v5", "FLT-09_ADC_I_JET_OPEN_4V5", "V19_I (GPIO5, D305)", "V19_I", "V_esd_v19i", 4.5,
+        extra_params="r314_scale=1e5", vi19=4.5,
+    ))
+    rows.append(_dc_fault(
+        "flt09_v12i_4v5", "FLT-09_V12_I_OPEN_4V5", "V12_I (GPIO8, D203)", "V12_I", "V_esd_v12i", 4.5,
+        extra_params="r206_scale=1e5", vi12=4.5,
+    ))
+    rows.append(_dc_fault(
+        "flt01_adcv19_54v6", "FLT-01_ADCV19_54V6", "ADC_V19 (GPIO6, D304)", "ADC_V19", "V_esd_adcv19", 54.6 * 12.0 / 112.0,
         v19=54.6,
     ))
 
     with (METRICS_DIR / "int02_flt.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["scenario", "target_pin", "v_thevenin_v", "v_pin_clamped_v", "i_esd_ua", "limit", "status"])
+        w.writerow(["scenario", "target_pin", "v_thevenin_v", "v_pin_clamped_v", "i_esd_ua", "v_r109_pk_v", "p_r109_pk_w", "limit", "status"])
         w.writerows(rows)
 
     for r in rows:
-        print(f"INT02-FLT {r[0]}: Vth={r[2]}V, Vpin={r[3]}V, Iesd={r[4]}uA -> {r[6]}")
+        print(f"INT02-FLT {r[0]}: Vth={r[2]}V, Vpin={r[3]}V, Iesd={r[4]}uA -> {r[8]}")
 
 
 def run() -> bool:

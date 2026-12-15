@@ -6,8 +6,8 @@
 	(paper "A4")
 	(title_block
 		(title "Larry PDB — MOTOR_RAIL_48V")
-		(date "2026-11-28")
-		(rev "A")
+		(date "2026-12-15")
+		(rev "B")
 		(company "ASU Mechatronics")
 	)
 	(lib_symbols
@@ -3379,50 +3379,40 @@
 			)
 			(justify left top)
 		)
-		(uuid "0fe1d538-2cee-4e4d-8b3d-0ced819f8bb7")
+		(uuid "2e990105-fa34-41f4-bfa1-5865c25bef39")
 	)
-	(text "ARM FUSES (off-board 32 A gPV 10x38 mm 1000 VDC): 48V_LARM -> J107 FUSE L IN -> fuse -> J108 FUSE L OUT -> 48V_LARM_FUSED -> J101.\nRight arm the same: 48V_RARM -> J109 -> fuse -> J110 -> 48V_RARM_FUSED -> J102.\nMAIN BREAKER: 63 A 2-pole DC (>= 80 VDC) in the battery + cable before J103 (BATTERY IN)."
+	(text "ARM FUSES (off-board 32 A gPV 10x38 mm 1000\nVDC): 48V_LARM -> J107 FUSE L IN -> fuse ->\nJ108 FUSE L OUT -> 48V_LARM_FUSED -> J101.\nRight arm the same: 48V_RARM -> J109 -> fuse\n-> J110 -> 48V_RARM_FUSED -> J102.\nMAIN BREAKER: 63 A 2-pole DC (>= 80 VDC) in\nthe battery + cable before J103 (BATTERY IN)."
 		(exclude_from_sim no)
-		(at 85.09 193.04 0)
+		(at 132.08 38.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
+			(justify left top)
 		)
-		(uuid "197d39fb-70fa-403a-aa64-195161f6f4b4")
+		(uuid "07566a38-3cf2-4daa-a15d-0824e79b5454")
 	)
 	(text "ADDED: D103 –\nbus TVS SMCJ58A\non 48V_ACTUATOR"
 		(exclude_from_sim no)
-		(at 13.97 71.12 0)
+		(at 12.7 72.39 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left top)
 		)
-		(uuid "69fb4001-46d3-479c-bdcc-8092e364d391")
+		(uuid "23ac59b1-36a7-414a-9916-1df288b201fd")
 	)
 	(text "ADDED: D104 BAT54S clamp on BUS_VOLTAGE."
 		(exclude_from_sim no)
-		(at 188.214 163.068 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "6b904fc6-050d-49f0-8261-5522624a3f8f")
-	)
-	(text "ADDED: LED101/R111/TP101/TP102 – 48V power LED (22k, ~2mA, 0.13W @ 54.6V) + test points"
-		(exclude_from_sim no)
-		(at 40.64 176.53 0)
+		(at 190.5 158.75 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left top)
 		)
-		(uuid "a76cef06-6aad-4eac-97d8-1869526e702d")
+		(uuid "7063dcd8-2b59-46d2-a15e-ac0cf4dbaff1")
 	)
 	(text "ADDED: #FLG101/#FLG102 –\nPWR_FLAG: GNDPWR enters\nat J103, GNDA via NT101"
 		(exclude_from_sim no)
@@ -3433,40 +3423,161 @@
 			)
 			(justify left top)
 		)
-		(uuid "ab98b30d-98ae-4b3a-85d6-9c160deb65a6")
+		(uuid "0fa41d6e-99f8-4a7d-9e86-26c1cb734687")
 	)
 	(text "ADDED: NT101 – the\nonly GNDA–GNDPWR\njoin (NT201 on\n12V_RAIL removed)"
 		(exclude_from_sim no)
-		(at 13.97 101.6 0)
+		(at 40.64 85.09 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left top)
 		)
-		(uuid "bb2b0fa1-0f01-49c3-8342-09787ae499a9")
+		(uuid "f2e9bc2e-513d-4d3d-8ea7-422fb036d14d")
 	)
 	(text "ADDED: R109/R110/C115 – 48V bus-voltage monitor -> BUS_VOLTAGE\n-> J104 pin 1 (AIN3). 54.6V x 10k/210k = 2.60V < ADS1115 VDD 3.3V"
 		(exclude_from_sim no)
-		(at 184.404 60.452 0)
+		(at 163.83 19.05 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left top)
 		)
-		(uuid "fd3d28c6-978c-4181-9a9c-fdffc1bf5d82")
+		(uuid "7d966eea-d4b7-4c92-b627-28f2c34e569b")
 	)
 	(text "ADDED: TH101 NTC near U104 -> NTC_48V (ESP GPIO1)."
 		(exclude_from_sim no)
-		(at 227.33 114.3 0)
+		(at 199.39 121.92 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify left top)
 		)
-		(uuid "fe45aa93-bd33-4d65-87c5-e358037f634b")
+		(uuid "de12d88d-d6de-4f16-948a-c83e5aee0972")
+	)
+	(text "ADDED: LED101/R111/TP101/TP102 – 48V power LED (33k, ~1.6mA, 0.085W @ 54.6V) + test points"
+		(exclude_from_sim no)
+		(at 12.7 185.42 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "9ee26996-099b-4b1e-ab4b-9c5ec40f685d")
+	)
+	(text "LAYOUT: NT101 is the\nonly GNDA–GNDPWR join.\nKeep it ≤ 5 mΩ + 5 nH:\nshort, wide copper at\nthe star point, never\na thin trace. (SYS01:\na -1 V ground shift\nfalsely turns on\nQ201.)"
+		(exclude_from_sim no)
+		(at 12.7 101.6 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "d66e6643-f947-4464-8f8e-7ab540908260")
+	)
+	(text "FW: ADS1115 PGA = +/-4.096 V\n(+/-2.048 V clips at ~40 A)."
+		(exclude_from_sim no)
+		(at 218.44 81.28 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "361b42d5-18f5-4846-95bb-cd510cac0192")
+	)
+	(text "ACS758-050B clips\nabove 50 A."
+		(exclude_from_sim no)
+		(at 124.46 60.96 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "4d7c6f76-08df-46c2-ba08-ec90175d5f95")
+	)
+	(text "ADDED: C117/C118 470uF 100V\nbulk on 48V_LARM_FUSED;\nC119/C121 on 48V_RARM_FUSED\n(after the arm fuses)."
+		(exclude_from_sim no)
+		(at 99.06 87.63 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "ab85edb6-48ab-45ee-b91b-3c662e73d33d")
+	)
+	(text "ADDED: C122/C123 4.7uF 100V\nX7R HF caps at J101/J102."
+		(exclude_from_sim no)
+		(at 68.58 128.27 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "fb334784-f8da-456f-9615-c96cff377e95")
+	)
+	(text "ADDED: R112 0.22R\n7W + C116 47uF\n100V damping leg:\n48V_ACTUATOR ->\nR112 -> DAMP_MID\n-> C116 -> GNDPWR."
+		(exclude_from_sim no)
+		(at 40.64 58.42 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "9d0494b9-3b02-450d-870b-2d17f050c362")
+	)
+	(text "ADDED: D105/D106/D107 BAT54S\nclamps (wired as D104) on\nthe *_RAIL_CURRENT ADC inputs,\nA = GNDA, K = 3.3V."
+		(exclude_from_sim no)
+		(at 217.17 29.21 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "28c79915-237a-4bc2-9027-de612dcb6509")
+	)
+	(text "ADDED: R111 22k -> 33k,\n1206 (LED ~1.6 mA)."
+		(exclude_from_sim no)
+		(at 26.67 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "e957c2dc-8386-4755-ac10-e62de1dafa7f")
+	)
+	(text "ADDED: 3.3V = PDB 3.3V rail\n(AMS1117, 3V3_RAIL sheet):\nR104/R105 tops, J104 pin 10,\nD104–D107 K and R130. The devkit\n3V3 pins (J601.1/.2) stay NC."
+		(exclude_from_sim no)
+		(at 182.88 95.25 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "6093e0e0-8716-4242-80a8-03d6dfa2817c")
+	)
+	(text "CHANGED: R104/R105 4.7k → 10k,\npulled up to the PDB 3.3V rail\n(kept on purpose). Limits ESP32\npower-up injection to ~0.26 mA/pin\n(SYS02: 2.18 mA → ~1.0 mA, limit 2\nmA). I2C at 100 kHz. If the\nADS1115 module has on-board\npull-ups, leave R104/R105\nunpopulated."
+		(exclude_from_sim no)
+		(at 217.17 49.53 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "8f60175b-39b4-4a8c-b8c7-e613689c01f9")
 	)
 	(junction
 		(at 187.96 157.48)
@@ -3732,6 +3843,84 @@
 		(color 0 0 0 0)
 		(uuid "f8dea86b-1ba2-4f7e-8c93-e74d48d02880")
 	)
+	(junction
+	(at 110.49 119.38)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "115ca477-c994-4b19-bd1f-3e64bd522b63")
+)
+	(junction
+	(at 123.19 119.38)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "fe103a7e-05c3-43ef-988e-f0af3b4b330d")
+)
+	(junction
+	(at 127 110.49)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "5dd60107-07fd-4b15-80ea-ca18323e909c")
+)
+	(junction
+	(at 110.49 127)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "8311e7f0-1b07-42d6-a96e-29095ea246db")
+)
+	(junction
+	(at 95.25 161.29)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "8b246da8-1c80-4164-8be5-cf1347fa75a0")
+)
+	(junction
+	(at 101.6 161.29)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "cb3a6f64-dbf4-4c49-9bcb-978400dee00e")
+)
+	(junction
+	(at 102.87 158.75)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "a5e75a7c-2ab0-4df2-a32e-2e86152ebd01")
+)
+	(junction
+	(at 85.09 168.91)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "6765aba9-e593-4495-a5af-6fbdc4377681")
+)
+	(junction
+	(at 88.9 168.91)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "f120b4e8-247b-4692-b5e4-1632d9a49fac")
+)
+	(junction
+	(at 95.25 168.91)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "0b9e58bc-1354-4882-9664-264b1486905c")
+)
+	(junction
+	(at 39.37 100.33)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "395c9f31-a516-44c4-8f3c-0017eaf71c5d")
+)
+	(junction
+	(at 281.94 60.96)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "67641460-290c-4594-b9e7-495a8246a75a")
+)
+	(junction
+	(at 273.05 60.96)
+	(diameter 0)
+	(color 0 0 0 0)
+	(uuid "7c9b01d9-2c1a-43cf-8104-849c1a73bc74")
+)
 	(no_connect
 		(at 267.97 100.33)
 		(uuid "5e4c275a-2824-4f30-9a44-725fe737e138")
@@ -4198,13 +4387,23 @@
 	)
 	(wire
 		(pts
-			(xy 123.19 110.49) (xy 128.27 110.49)
+			(xy 123.19 110.49) (xy 127 110.49)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "54a6ac2f-77be-4e90-8986-420c7d27ff57")
+	)
+	(wire
+		(pts
+			(xy 127 110.49) (xy 128.27 110.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8098d95b-22a6-4f24-97d4-0ab8245a5ae5")
 	)
 	(wire
 		(pts
@@ -4608,13 +4807,23 @@
 	)
 	(wire
 		(pts
-			(xy 99.06 158.75) (xy 109.22 158.75)
+			(xy 99.06 158.75) (xy 102.87 158.75)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "889629f9-6390-428d-b4ce-8611f0629fb0")
+	)
+	(wire
+		(pts
+			(xy 102.87 158.75) (xy 109.22 158.75)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ba05b012-0ac9-43eb-8b96-907773710dd5")
 	)
 	(wire
 		(pts
@@ -4668,13 +4877,23 @@
 	)
 	(wire
 		(pts
-			(xy 85.09 158.75) (xy 85.09 170.18)
+			(xy 85.09 158.75) (xy 85.09 168.91)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "8d19f2fe-8289-4c5e-a8a9-d06e62531a4e")
+	)
+	(wire
+		(pts
+			(xy 85.09 168.91) (xy 85.09 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "396558bf-0dc0-4885-b067-793bc3cf94a8")
 	)
 	(wire
 		(pts
@@ -5338,13 +5557,23 @@
 	)
 	(wire
 		(pts
-			(xy 39.37 72.39) (xy 39.37 135.89)
+			(xy 39.37 72.39) (xy 39.37 100.33)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "f263639e-b09e-431f-b902-24417ff03c39")
+	)
+	(wire
+		(pts
+			(xy 39.37 100.33) (xy 39.37 135.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dabcab71-5e21-4a95-a64f-0480dda82621")
 	)
 	(wire
 		(pts
@@ -5436,28 +5665,186 @@
 		)
 		(uuid "ff5bf5e2-01d6-4942-a90e-d986fa779b4f")
 	)
-	(global_label "3.3V"
-		(shape input)
-		(at 245.11 87.63 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "093f9522-a376-485e-bc05-18d323c4204f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.0124 87.63 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
+	(wire
+	(pts
+		(xy 97.79 119.38) (xy 110.49 119.38)
 	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "d07ab396-d852-491c-9d38-d5b15fd47627")
+)
+	(wire
+	(pts
+		(xy 110.49 119.38) (xy 123.19 119.38)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "709d85b4-ddc6-4f35-b751-ac76bf49dbb9")
+)
+	(wire
+	(pts
+		(xy 123.19 119.38) (xy 127 119.38)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "2eb7cfc7-bde3-414c-90f2-ca03ea5e53a5")
+)
+	(wire
+	(pts
+		(xy 127 119.38) (xy 127 110.49)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "1a6c34e7-1ad5-4997-a2af-c489daab65c9")
+)
+	(wire
+	(pts
+		(xy 97.79 127) (xy 110.49 127)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "fe8dd3ce-8138-4e58-a4e1-1b3b8566b746")
+)
+	(wire
+	(pts
+		(xy 110.49 127) (xy 123.19 127)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "46c087be-02de-46b0-a4af-b3906009a214")
+)
+	(wire
+	(pts
+		(xy 88.9 161.29) (xy 95.25 161.29)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "32c2eb0e-728c-490d-b267-e25011700647")
+)
+	(wire
+	(pts
+		(xy 95.25 161.29) (xy 101.6 161.29)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "a9275a2a-8afe-45e5-8946-3fc43905ae7a")
+)
+	(wire
+	(pts
+		(xy 101.6 161.29) (xy 102.87 161.29)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "a807c776-4e12-4586-aa18-23e391c9054b")
+)
+	(wire
+	(pts
+		(xy 102.87 161.29) (xy 102.87 158.75)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "cddef18a-2223-4477-879d-f07b406ab1f6")
+)
+	(wire
+	(pts
+		(xy 85.09 168.91) (xy 88.9 168.91)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "2d13cdfc-22e3-4f6f-9611-27d3e0eb63cd")
+)
+	(wire
+	(pts
+		(xy 88.9 168.91) (xy 95.25 168.91)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "0694e3ed-9ac5-4637-b8d5-aa431d5746aa")
+)
+	(wire
+	(pts
+		(xy 95.25 168.91) (xy 101.6 168.91)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "028773b6-c728-4e56-825f-2679c7b30c75")
+)
+	(wire
+	(pts
+		(xy 39.37 100.33) (xy 45.72 100.33)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "0f9021c8-341f-4e68-92e3-55be599e8cad")
+)
+	(wire
+	(pts
+		(xy 45.72 107.95) (xy 45.72 111.76)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "25e2e96d-7b90-4608-a9f0-a64e73bb24c9")
+)
+	(wire
+	(pts
+		(xy 264.16 60.96) (xy 273.05 60.96)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "5fa465ba-0148-4a43-8505-c822b905b0f9")
+)
+	(wire
+	(pts
+		(xy 273.05 60.96) (xy 281.94 60.96)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "cbd88080-c0d0-4ea0-88c6-10ce43a1ea08")
+)
+	(wire
+	(pts
+		(xy 281.94 60.96) (xy 281.94 63.5)
+	)
+	(stroke
+		(width 0)
+		(type default)
+	)
+	(uuid "1e9852f7-351a-48f1-ad9f-8371bdd7d681")
+)
 	(global_label "BUS_VOLTAGE"
 		(shape passive)
 		(at 254 26.67 270)
@@ -5555,27 +5942,6 @@
 		(uuid "2522804d-f604-4f52-b488-ca01cb705033")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 187.96 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "3.3V"
-		(shape passive)
-		(at 264.16 17.78 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "3c96f1be-fadf-4092-b666-2c9adf8b568b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 17.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6132,6 +6498,72 @@
 			)
 		)
 	)
+	(global_label "ACTUATOR_RAIL_CURRENT"
+		(shape input)
+		(at 259.08 53.34 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "1c6d58f6-cab5-4040-8731-c67957b81572")
+	)
+	(global_label "LARM_RAIL_CURRENT"
+		(shape input)
+		(at 267.97 53.34 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "fef195c4-8c3a-4bd2-ba3c-3fbf7dd1d3ed")
+	)
+	(global_label "RARM_RAIL_CURRENT"
+		(shape input)
+		(at 276.86 53.34 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a9284fb2-6dc9-4a97-8505-c03fddc172c2")
+	)
+	(global_label "3.3V"
+		(shape passive)
+		(at 281.94 63.5 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "44b8c0c9-65c9-40bd-9d9d-8710e826981b")
+	)
+	(global_label "3.3V"
+		(shape input)
+		(at 245.11 87.63 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fa71f2e2-c5cc-4e2a-8c22-f7c2f3b741d1")
+	)
+	(global_label "3.3V"
+		(shape passive)
+		(at 264.16 17.78 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c6cd9003-4f58-49f9-affc-7fc1bb745447")
+	)
 	(symbol
 		(lib_id "Device:C")
 		(at 82.55 77.47 0)
@@ -6631,7 +7063,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7K"
+		(property "Value" "10K"
 			(at 264.16 77.4699 0)
 			(effects
 				(font
@@ -7418,6 +7850,16 @@
 				(hide yes)
 			)
 		)
+		(property "Note" "Thick film, >=150 V rated"
+	(id 0)
+	(at 200.66 31.75 0)
+	(effects
+		(font
+			(size 1.27 1.27)
+		)
+		(hide yes)
+	)
+)
 		(pin "1"
 			(uuid "e0bd40de-ea83-4256-a04c-e77904549c79")
 		)
@@ -9823,7 +10265,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "22k"
+		(property "Value" "33k"
 			(at 58.42 157.48 0)
 			(effects
 				(font
@@ -10867,7 +11309,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7K"
+		(property "Value" "10K"
 			(at 256.54 77.4699 0)
 			(effects
 				(font
@@ -11130,5 +11572,971 @@
 				)
 			)
 		)
+	)
+	(symbol
+	(lib_name "Diode:BAT54S")
+	(lib_id "Diode:BAT54S")
+	(at 264.16 53.34 270)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "097993cb-ad2e-426e-b788-6cd0424f06b6")
+	(property "Reference" "D105"
+		(at 263.53 36.83 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "BAT54S"
+		(at 263.53 39.37 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+		(at 264.16 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 264.16 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "aa4e6d33-f646-44dd-be2e-95b65001dae9")
+)
+	(pin "2"
+	(uuid "24cb723b-d0c8-4035-bbfa-6d6d3d6ab7e3")
+)
+	(pin "3"
+	(uuid "ffa1871a-1cfe-48b5-93b8-5548c8cc5651")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "D105")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Diode:BAT54S")
+	(lib_id "Diode:BAT54S")
+	(at 273.05 53.34 270)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "2fe95156-cc27-490c-af84-7a83855b7bf3")
+	(property "Reference" "D106"
+		(at 272.42 36.83 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "BAT54S"
+		(at 272.42 39.37 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+		(at 273.05 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 273.05 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "d15e7890-b132-489e-a1b0-08d61d93543e")
+)
+	(pin "2"
+	(uuid "104549a1-d0a7-4f57-9243-d199dc20f409")
+)
+	(pin "3"
+	(uuid "73accfa5-20fa-4042-847a-6e97dc53a68a")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "D106")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Diode:BAT54S")
+	(lib_id "Diode:BAT54S")
+	(at 281.94 53.34 270)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "4b07d731-af66-470c-bb64-06e8c3ccdce8")
+	(property "Reference" "D107"
+		(at 281.62 36.83 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "BAT54S"
+		(at 281.62 39.37 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+		(at 281.94 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 281.94 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "fc5cfda7-1ae8-4dc6-97f1-fd5e6d9cd592")
+)
+	(pin "2"
+	(uuid "bff61172-d5f4-438e-bc2e-8c92e030c2a4")
+)
+	(pin "3"
+	(uuid "36cf3d5f-fa49-455e-83e7-e1422c4fe3c0")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "D107")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C")
+	(lib_id "Device:C")
+	(at 97.79 123.19 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "7e950fde-e9ad-4b56-bc4e-6fa39732a6b4")
+	(property "Reference" "C122"
+		(at 95.885 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+	)
+	(property "Value" "4.7uF 100V X7R"
+		(at 95.885 119.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+	)
+	(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+		(at 97.79 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 97.79 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "a9648b8f-b03f-43d5-86a4-67ea46f4e484")
+)
+	(pin "2"
+	(uuid "f516659e-a8d9-4add-a8d7-4668d163cd53")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C122")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C_Polarized")
+	(lib_id "Device:C_Polarized")
+	(at 110.49 123.19 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "0ab99dad-5dc7-4ea1-b5bb-35a57d788875")
+	(property "Reference" "C117"
+		(at 112.395 121.92 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Value" "470uF 100V"
+		(at 110.49 129.54 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "Capacitor_THT:CP_Radial_D16.0mm_P7.50mm"
+		(at 110.49 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 110.49 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "7c181e09-7822-4042-a6b3-1fe0a66cd9bc")
+)
+	(pin "2"
+	(uuid "ca3b03a2-1a32-40bf-ad05-dc17c2d9e449")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C117")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C_Polarized")
+	(lib_id "Device:C_Polarized")
+	(at 123.19 123.19 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "47f82f63-07ec-416d-9cc8-ac17fed489c7")
+	(property "Reference" "C118"
+		(at 125.095 121.92 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Value" "470uF 100V"
+		(at 125.095 124.46 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Footprint" "Capacitor_THT:CP_Radial_D16.0mm_P7.50mm"
+		(at 123.19 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 123.19 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "798c645c-385f-464a-a640-d599e3bf8583")
+)
+	(pin "2"
+	(uuid "589042a9-fcb1-49fd-a9bf-5baa3db31208")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C118")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C_Polarized")
+	(lib_id "Device:C_Polarized")
+	(at 88.9 165.1 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "9273dedc-b909-481f-9f76-d78d64fc981e")
+	(property "Reference" "C119"
+		(at 83.82 161.29 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+	)
+	(property "Value" "470uF 100V"
+		(at 83.82 163.83 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+	)
+	(property "Footprint" "Capacitor_THT:CP_Radial_D16.0mm_P7.50mm"
+		(at 88.9 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 88.9 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "0b98cce2-87ca-4eea-b3a0-4440371cd677")
+)
+	(pin "2"
+	(uuid "0a772738-704f-41b2-9ba4-a0a1085f6b94")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C119")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C_Polarized")
+	(lib_id "Device:C_Polarized")
+	(at 95.25 165.1 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "4a89c99b-6bc2-49c2-a59b-f35059f53ff0")
+	(property "Reference" "C121"
+		(at 95.25 173.99 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "470uF 100V"
+		(at 95.25 176.53 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" "Capacitor_THT:CP_Radial_D16.0mm_P7.50mm"
+		(at 95.25 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 95.25 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "d16580dc-a979-4f54-8f00-4bf26bb0cdba")
+)
+	(pin "2"
+	(uuid "769e59fd-3288-4dc9-a164-105f8548cdc7")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C121")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C")
+	(lib_id "Device:C")
+	(at 101.6 165.1 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "70311a81-811e-45a4-a1ab-d033bb5009c9")
+	(property "Reference" "C123"
+		(at 106.68 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Value" "4.7uF 100V X7R"
+		(at 106.68 167.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+		(at 101.6 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 101.6 165.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "505686aa-fee8-48bb-8ff5-0d1b9ad2310f")
+)
+	(pin "2"
+	(uuid "d83f2eea-cc8d-48e1-8317-aff1267db364")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C123")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:R")
+	(lib_id "Device:R")
+	(at 45.72 104.14 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "6c6fea33-2dbc-4ca4-bc76-03c8f29a6c43")
+	(property "Reference" "R112"
+		(at 47.625 102.87 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Value" "0.22R 7W"
+		(at 47.625 105.41 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Footprint" "Resistor_THT:R_Axial_Power_L25.0mm_W9.0mm_P30.48mm"
+		(at 45.72 104.14 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 45.72 104.14 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "a9fe83fe-8bc4-4493-bd97-43028c909220")
+)
+	(pin "2"
+	(uuid "e50a07ec-6d8a-4aee-a56c-236aa934fb5b")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "R112")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "Device:C_Polarized")
+	(lib_id "Device:C_Polarized")
+	(at 45.72 115.57 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "ba2f9606-a13c-48aa-9a3f-20f8c9c82404")
+	(property "Reference" "C116"
+		(at 47.625 114.3 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Value" "47uF 100V"
+		(at 47.625 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+	)
+	(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+		(at 45.72 115.57 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 45.72 115.57 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "974d77c4-05ec-47fb-98e8-13ff85f58b7e")
+)
+	(pin "2"
+	(uuid "e6e43801-a5f2-405f-974c-92753b43f37b")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "C116")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "power:GNDPWR")
+	(lib_id "power:GNDPWR")
+	(at 123.19 127 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "ae8912df-f255-41b1-82fd-02a486ec91f6")
+	(property "Reference" "#PWR109"
+		(at 123.19 133.35 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Value" "GNDPWR"
+		(at 123.19 130.81 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 123.19 127 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 123.19 127 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "3afb5949-a659-4454-875b-ae7c6a797e06")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "#PWR109")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "power:GNDPWR")
+	(lib_id "power:GNDPWR")
+	(at 45.72 119.38 0)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "a703e30b-cbc4-45bf-badd-2f56632e165b")
+	(property "Reference" "#PWR110"
+		(at 45.72 125.73 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Value" "GNDPWR"
+		(at 45.72 123.19 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 45.72 119.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 45.72 119.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "b61cd80e-8421-4c0c-b74a-4a058b5a132e")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "#PWR110")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "power:GNDA")
+	(lib_id "power:GNDA")
+	(at 264.16 45.72 180)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "724bbf5c-127f-4ff3-9adf-0542e266743b")
+	(property "Reference" "#PWR111"
+		(at 264.16 39.37 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Value" "GNDA"
+		(at 264.16 41.91 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 264.16 45.72 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 264.16 45.72 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "e95b265a-fea4-48dc-9dac-478e01e6cb8f")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "#PWR111")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "power:GNDA")
+	(lib_id "power:GNDA")
+	(at 273.05 45.72 180)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "0b5b4873-90ec-42cd-84d5-5404a38e3ab5")
+	(property "Reference" "#PWR112"
+		(at 273.05 39.37 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Value" "GNDA"
+		(at 273.05 41.91 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 273.05 45.72 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 273.05 45.72 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "d844d1cb-9550-4088-835e-34d0ef5bfbe5")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "#PWR112")
+				(unit 1)
+			)
+		)
+	)
+)
+	(symbol
+	(lib_name "power:GNDA")
+	(lib_id "power:GNDA")
+	(at 281.94 45.72 180)
+	(unit 1)
+	(exclude_from_sim no)
+	(in_bom yes)
+	(on_board yes)
+	(dnp no)
+	(uuid "99811a90-3faf-40c6-b679-e4b95c5aa1af")
+	(property "Reference" "#PWR113"
+		(at 281.94 39.37 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Value" "GNDA"
+		(at 281.94 41.91 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 281.94 45.72 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(property "Datasheet" "~"
+		(at 281.94 45.72 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(hide yes)
+		)
+	)
+	(pin "1"
+	(uuid "ef59b944-7981-4d22-a451-89c619b700b6")
+)
+	(instances
+		(project "PDB_MERGED"
+			(path "/de1aadcf-9911-4173-8f28-66c86976bdcb/d0220d09-3e55-4355-8fd5-3fa4d0e60e7e"
+				(reference "#PWR113")
+				(unit 1)
+			)
+		)
+	)
+)
+(label "DAMP_MID"
+		(at 45.72 109.22 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "dd560576-5ffe-4235-ac38-a27f14e60dbf")
 	)
 )

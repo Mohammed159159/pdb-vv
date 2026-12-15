@@ -6,9 +6,9 @@ Extracted from `circuits/PDB_MERGED/MOTOR_RAIL.kicad_sch` for isolated DUT `.sub
 
 **Subcircuit Ports (5):**
 1. `V48_BATTERY` — XT90-S battery input (`J103.2`) feeding primary current shunt `U104` (`0.1 mΩ` `ACS758xCB-050B`).
-2. `V48_ACTUATOR` — Main 48 V actuator bus downstream of `U104`, hosting bulk electrolytics `C103`/`C109` (`2 × 470 µF 100 V`), MLCC bypasses `C104/C105/C110/C111` (`4 × 4.7 µF 100 V X7R`) + `C106/C112` (`2 × 100 nF 100 V X7R`), bus TVS `D103` (`SMCJ58A`), and indicator `R111` (`22 kΩ 1206`) + `LED101`.
-3. `V48_LARM_FUSED` — Left arm output (`J101.2`) downstream of `U101` (`0.1 mΩ`), off-board `32 A` gPV fuse loop `J107–J108` (`F101 = 2 mΩ`, `L101 = 100 nH` loop inductance), and local TVS `D101` (`SMCJ58A`).
-4. `V48_RARM_FUSED` — Right arm output (`J102.2`) downstream of `U102` (`0.1 mΩ`), off-board `32 A` gPV fuse loop `J109–J110` (`F102 = 2 mΩ`, `L102 = 100 nH` loop inductance), and local TVS `D102` (`SMCJ58A`).
+2. `V48_ACTUATOR` — Main 48 V actuator bus downstream of `U104`, hosting bulk electrolytics `C103`/`C109` (`2 × 470 µF 100 V`), damping leg `R112` (`0.22 Ω 7 W`) + `C116` (`47 µF 100 V`), MLCC bypasses `C104/C105/C110/C111` (`4 × 4.7 µF 100 V X7R`) + `C106/C112` (`2 × 100 nF 100 V X7R`), bus TVS `D103` (`SMCJ58A`), and indicator `R111` (`33 kΩ 1206`) + `LED101`.
+3. `V48_LARM_FUSED` — Left arm output (`J101.2`) downstream of `U101` (`0.1 mΩ`), off-board `32 A` gPV fuse loop `J107–J108` (`F101 = 2 mΩ`, `L101 = 100 nH`), local TVS `D101` (`SMCJ58A`), and post-fuse caps `C117/C118` (`2 × 470 µF 100 V`) + `C122` (`4.7 µF 100 V X7R`).
+4. `V48_RARM_FUSED` — Right arm output (`J102.2`) downstream of `U102` (`0.1 mΩ`), off-board `32 A` gPV fuse loop `J109–J110` (`F102 = 2 mΩ`, `L102 = 100 nH`), local TVS `D102` (`SMCJ58A`), and post-fuse caps `C119/C121` (`2 × 470 µF 100 V`) + `C123` (`4.7 µF 100 V X7R`).
 5. `GNDPWR` — High-current power ground return (tied to `0` externally in test harnesses).
 
 ## 2. Stage-1 Hand-Calculation Baseline (Before SPICE)

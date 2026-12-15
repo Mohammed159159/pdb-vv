@@ -1,46 +1,59 @@
 * Auto-generated DUT subcircuit from circuits/integration/int01_19v_ovp/int01_19v_ovp.kicad_sch
-.subckt INT01_19V_OVP 19V_BUS 19V_JET 19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA d303_vz_err=0 c303_scale=1.0 d301_open_fault=0 c301_scale=1.0 c301_esr=30m c302_scale=1.0 c315_scale=1.0 q301_vth_err=0 q301_rds_add=1u f302_r=30m q303_vth_err=0 q303_rds_add=1u c307_scale=1.0 r302_scale=1.0 u301_vref_err=0 r321_scale=1.0 r316_scale=1.0 r322_scale=1.0 r315_scale=1.0 r317_scale=1.0 c306_scale=1.0 c306_esr=80m r326_scale=1.0 r323_scale=1.0 u302_vref_err=0 r328_scale=1.0 q304_vbe_err=0 r327_scale=1.0 c316_scale=1.0 r329_scale=1.0 r330_scale=1.0 r324_scale=1.0 r325_scale=1.0 f303_r=30m c304_scale=1.0 c304_esr=80m r301_scale=1.0 c305_scale=1.0 r318_scale=1.0 r319_scale=1.0 q302_vbe_err=0 r320_scale=1.0 d302_vz_err=0
-  X_D303 Net__D303_A_ N_19V_PD_F MM1Z12_TOL vz_err={d303_vz_err}
-  C303 19V_BUS GNDPWR {10u * c303_scale}
-  X_D301 GNDPWR 19V_BUS SMBJ20A_TOL open_fault={d301_open_fault}
-  R_esr_C301 19V_BUS C301_esr_int {c301_esr}
-  C301 C301_esr_int GNDPWR {470u * c301_scale}
-  C302 19V_BUS GNDPWR {10u * c302_scale}
-  C315 JET_PWR_OK GNDA {100n * c315_scale}
-  X_Q301 19V_JET Net__D302_A_ N_19V_JET_F IRF4905_TOL vth_err={q301_vth_err} rds_add={q301_rds_add}
-  R_F302 19V_BUS N_19V_PD_F {f302_r}
-  X_Q303 19V_PD Net__D303_A_ N_19V_PD_F IRF4905_TOL vth_err={q303_vth_err} rds_add={q303_rds_add}
-  D_LED302 Net__LED302_A_ GNDPWR LED_GREEN
-  C307 19V_JET GNDPWR {100n * c307_scale}
-  R302 19V_JET Net__LED302_A_ {10k * r302_scale}
-  X_U301 Net__U301_K_ GNDPWR Net__U301_REF_ TL431_TOL vref_err={u301_vref_err}
-  R321 19V_JET JET_PWR_OK {100k * r321_scale}
-  R316 Net__R315_Pad2_ Net__U301_REF_ {1.2k * r316_scale}
-  R322 JET_PWR_OK GNDA {18k * r322_scale}
-  R315 N_19V_JET_F Net__R315_Pad2_ {68k * r315_scale}
-  R317 Net__U301_REF_ GNDPWR {10k * r317_scale}
-  R_esr_C306 19V_JET C306_esr_int {c306_esr}
-  C306 C306_esr_int GNDPWR {100u * c306_scale}
-  R326 N_19V_PD_F Net__Q304_B_ {10k * r326_scale}
-  R323 N_19V_PD_F Net__R323_Pad2_ {68k * r323_scale}
-  X_U302 Net__U302_K_ GNDPWR Net__U302_REF_ TL431_TOL vref_err={u302_vref_err}
-  R328 Net__D303_A_ GNDPWR {10k * r328_scale}
-  X_Q304 Net__D303_A_ Net__Q304_B_ N_19V_PD_F BC557_TOL vbe_err={q304_vbe_err}
-  R327 Net__Q304_B_ Net__U302_K_ {4.7k * r327_scale}
+.subckt INT01_19V_OVP 19V_JET_BUS 19V5_PD_BUS 19V_JET 19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA c308_scale=1.0 c308_esr=30m c309_scale=1.0 u301_vref_err=0 r319_scale=1.0 c317_scale=1.0 r332_scale=1.0 r318_scale=1.0 r331_scale=1.0 c316_scale=1.0 j305_mode=0 r329_scale=1.0 r330_scale=1.0 f303_r=30m q302_vbe_err=0 c310_scale=1.0 d308_open_fault=0 f302_r=30m c307_scale=1.0 r302_scale=1.0 c306_scale=1.0 c306_esr=80m q304_vbe_err=0 r326_scale=1.0 r327_scale=1.0 u302_vref_err=0 d301_open_fault=0 r320_scale=1.0 c301_scale=1.0 c301_esr=30m c302_scale=1.0 c303_scale=1.0 q301_vth_err=0 q301_rds_add=1u d302_vz_err=0 r315_scale=1.0 rv301_r_val=7.62k rv301_scale=1.0 r317_scale=1.0 r321_scale=1.0 r322_scale=1.0 c315_scale=1.0 q303_vth_err=0 q303_rds_add=1u d303_vz_err=0 r301_scale=1.0 c305_scale=1.0 r334_scale=1.0 c318_scale=1.0 c304_scale=1.0 c304_esr=80m r323_scale=1.0 rv302_r_val=5.44k rv302_scale=1.0 r325_scale=1.0 r328_scale=1.0 j308_mode=0 r333_scale=1.0
+  R_esr_C308 19V5_PD_BUS C308_esr_int {c308_esr}
+  C308 C308_esr_int GNDPWR {470u * c308_scale}
+  C309 19V5_PD_BUS GNDPWR {10u * c309_scale}
+  X_U301 Net_U301_K GNDPWR JET_REF TL431_TOL vref_err={u301_vref_err}
+  R319 Net_Q302_B Net_U301_K {4.7k * r319_scale}
+  C317 JET_REF GNDPWR {220p * c317_scale}
+  R332 N_19V_JET_F JET_REF {1MEG * r332_scale}
+  R318 N_19V_JET_F Net_Q302_B {10k * r318_scale}
+  R331 JET_GATE JET_REF {2.2MEG * r331_scale}
   C316 PD_PWR_OK GNDA {100n * c316_scale}
+  X_J305 JET_DIV JET_REF GNDPWR OVP_BYP_HDR mode={j305_mode}
   R329 19V_PD PD_PWR_OK {100k * r329_scale}
   R330 PD_PWR_OK GNDA {18k * r330_scale}
-  R324 Net__R323_Pad2_ Net__U302_REF_ {6.2k * r324_scale}
-  R325 Net__U302_REF_ GNDPWR {10k * r325_scale}
-  R_F303 19V_BUS N_19V_JET_F {f303_r}
+  R_F303 19V_JET_BUS N_19V_JET_F {f303_r}
+  X_Q302 JET_GATE Net_Q302_B N_19V_JET_F BC557_TOL vbe_err={q302_vbe_err}
+  C310 19V5_PD_BUS GNDPWR {10u * c310_scale}
+  X_D308 GNDPWR 19V5_PD_BUS SMBJ22A_TOL open_fault={d308_open_fault}
+  R_F302 19V5_PD_BUS N_19V_PD_F {f302_r}
+  C307 19V_JET GNDPWR {100n * c307_scale}
+  R302 19V_JET Net_LED302_A {10k * r302_scale}
+  D_LED302 Net_LED302_A GNDPWR LED_GREEN
+  R_esr_C306 19V_JET C306_esr_int {c306_esr}
+  C306 C306_esr_int GNDPWR {100u * c306_scale}
+  X_Q304 PD_GATE Net_Q304_B N_19V_PD_F BC557_TOL vbe_err={q304_vbe_err}
+  R326 N_19V_PD_F Net_Q304_B {10k * r326_scale}
+  R327 Net_Q304_B Net_U302_K {4.7k * r327_scale}
+  X_U302 Net_U302_K GNDPWR PD_REF TL431_TOL vref_err={u302_vref_err}
+  D_LED301 Net_LED301_A GNDPWR LED_GREEN
+  X_D301 GNDPWR 19V_JET_BUS SMBJ22A_TOL open_fault={d301_open_fault}
+  R320 JET_GATE GNDPWR {10k * r320_scale}
+  R_esr_C301 19V_JET_BUS C301_esr_int {c301_esr}
+  C301 C301_esr_int GNDPWR {470u * c301_scale}
+  C302 19V_JET_BUS GNDPWR {10u * c302_scale}
+  C303 19V_JET_BUS GNDPWR {10u * c303_scale}
+  X_Q301 19V_JET JET_GATE N_19V_JET_F IRF4905_TOL vth_err={q301_vth_err} rds_add={q301_rds_add}
+  X_D302 JET_GATE N_19V_JET_F MM1Z12_TOL vz_err={d302_vz_err}
+  R315 N_19V_JET_F Net_R315_Pad2 {68k * r315_scale}
+  X_RV301 Net_R315_Pad2 JET_DIV JET_DIV TRIMMER_R r_val={rv301_r_val} scale={rv301_scale}
+  R317 JET_DIV GNDPWR {10k * r317_scale}
+  R321 19V_JET JET_PWR_OK {100k * r321_scale}
+  R322 JET_PWR_OK GNDA {18k * r322_scale}
+  C315 JET_PWR_OK GNDA {100n * c315_scale}
+  X_Q303 19V_PD PD_GATE N_19V_PD_F IRF4905_TOL vth_err={q303_vth_err} rds_add={q303_rds_add}
+  X_D303 PD_GATE N_19V_PD_F MM1Z12_TOL vz_err={d303_vz_err}
+  R301 19V_PD Net_LED301_A {10k * r301_scale}
+  C305 19V_PD GNDPWR {100n * c305_scale}
+  R334 N_19V_PD_F PD_REF {1MEG * r334_scale}
+  C318 PD_REF GNDPWR {220p * c318_scale}
   R_esr_C304 19V_PD C304_esr_int {c304_esr}
   C304 C304_esr_int GNDPWR {100u * c304_scale}
-  R301 19V_PD Net__LED301_A_ {10k * r301_scale}
-  D_LED301 Net__LED301_A_ GNDPWR LED_GREEN
-  C305 19V_PD GNDPWR {100n * c305_scale}
-  R318 N_19V_JET_F Net__Q302_B_ {10k * r318_scale}
-  R319 Net__Q302_B_ Net__U301_K_ {4.7k * r319_scale}
-  X_Q302 Net__D302_A_ Net__Q302_B_ N_19V_JET_F BC557_TOL vbe_err={q302_vbe_err}
-  R320 Net__D302_A_ GNDPWR {10k * r320_scale}
-  X_D302 Net__D302_A_ N_19V_JET_F MM1Z12_TOL vz_err={d302_vz_err}
+  R323 N_19V_PD_F Net_R323_Pad2 {75k * r323_scale}
+  X_RV302 Net_R323_Pad2 PD_DIV PD_DIV TRIMMER_R r_val={rv302_r_val} scale={rv302_scale}
+  R325 PD_DIV GNDPWR {10k * r325_scale}
+  R328 PD_GATE GNDPWR {10k * r328_scale}
+  X_J308 PD_DIV PD_REF GNDPWR OVP_BYP_HDR mode={j308_mode}
+  R333 PD_GATE PD_REF {2.2MEG * r333_scale}
 .ends INT01_19V_OVP

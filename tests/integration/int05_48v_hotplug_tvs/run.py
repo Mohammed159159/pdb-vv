@@ -32,6 +32,16 @@ def smcj58a_ppp_limit_w(tp_s: float) -> tuple[float, float]:
     return rated, 0.65 * rated
 
 
+def _dut_cap_params(esr: str, c_scale: float, c116_esr: str | None = None, c116_scale: float | None = None) -> str:
+    c116_e = c116_esr if c116_esr is not None else esr
+    c116_s = c116_scale if c116_scale is not None else c_scale
+    return (
+        f"c103_esr={esr} c109_esr={esr} c117_esr={esr} c118_esr={esr} c119_esr={esr} c121_esr={esr} "
+        f"c103_scale={c_scale} c109_scale={c_scale} c117_scale={c_scale} c118_scale={c_scale} "
+        f"c119_scale={c_scale} c121_scale={c_scale} c116_esr={c116_e} c116_scale={c116_s}"
+    )
+
+
 def _run_ac_case(
     stem: str,
     l_har: str,
@@ -39,8 +49,11 @@ def _run_ac_case(
     esr: str,
     c_scale: float = 1.0,
     wave_rel: str | None = None,
+    c116_esr: str = "100m",
+    c116_scale: float = 1.0,
 ) -> tuple[float, float, float]:
     """Run .ac (10 Hz - 1 MHz) for LC peaking (dB) and output impedance |Z_out| (Ohm)."""
+    cap_p = _dut_cap_params(esr, c_scale, c116_esr=c116_esr, c116_scale=c116_scale)
     if wave_rel:
         deck_w = f"""* TC-INT05-NOM AC Wave Capture: L_har={l_har}, R_har={r_har}, ESR={esr}, c_scale={c_scale}
 .include "sim/options/default_trap.inc"
@@ -50,7 +63,7 @@ def _run_ac_case(
 V_src N_SRC 0 DC 54.6 AC 1
 L_har N_SRC N_IND {l_har}
 R_har N_IND V48_BATTERY {r_har}
-X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_esr={esr} c109_esr={esr} c103_scale={c_scale} c109_scale={c_scale}
+X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p}
 
 .control
   unset askquit
@@ -79,7 +92,7 @@ V_src N_SRC 0 DC 54.6 AC 1
 L_har N_SRC N_IND {l_har}
 R_har N_IND V48_BATTERY {r_har}
 I_ztest 0 V48_ACTUATOR DC 0 AC 0
-X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_esr={esr} c109_esr={esr} c103_scale={c_scale} c109_scale={c_scale}
+X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p}
 
 .control
   unset askquit
@@ -116,7 +129,11 @@ X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_es
     return float(m["lc_peak_db"]), float(m["z_out_max"]), f_zmax
 
 
-def _run_ac_z_wave(stem: str, l_har: str, r_har: str, esr: str, c_scale: float, wave_rel: str) -> None:
+def _run_ac_z_wave(
+    stem: str, l_har: str, r_har: str, esr: str, c_scale: float, wave_rel: str,
+    c116_esr: str = "100m", c116_scale: float = 1.0,
+) -> None:
+    cap_p = _dut_cap_params(esr, c_scale, c116_esr=c116_esr, c116_scale=c116_scale)
     deck = f"""* TC-INT05-NOM |Z_out| Wave: L_har={l_har}, R_har={r_har}, ESR={esr}
 .include "sim/options/default_trap.inc"
 {_common_includes()}
@@ -126,7 +143,7 @@ V_src N_SRC 0 DC 54.6 AC 0
 L_har N_SRC N_IND {l_har}
 R_har N_IND V48_BATTERY {r_har}
 I_ztest 0 V48_ACTUATOR DC 0 AC 1
-X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_esr={esr} c109_esr={esr} c103_scale={c_scale} c109_scale={c_scale}
+X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p}
 
 .control
   unset askquit
@@ -180,22 +197,22 @@ X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS
 
     # 2. AC sweep across L_har in {100n, 250n, 500n}, ESR in {20m, 50m, 150m}, plus Al-Elec dry-out
     ac_grid = [
-        ("nom_250n_50m", "250n", "25m", "50m", 1.0, 250e-9, 0.025, 0.050),
-        ("nom_100n_50m", "100n", "25m", "50m", 1.0, 100e-9, 0.025, 0.050),
-        ("nom_500n_50m", "500n", "25m", "50m", 1.0, 500e-9, 0.025, 0.050),
-        ("esr150m_250n", "250n", "25m", "150m", 1.0, 250e-9, 0.025, 0.150),
-        ("lowesr_20m_250n", "250n", "10m", "20m", 1.0, 250e-9, 0.010, 0.020),
-        ("lowesr_20m_500n", "500n", "10m", "20m", 1.0, 500e-9, 0.010, 0.020),
-        ("dryout_250n", "250n", "25m", "500m", 0.3, 250e-9, 0.025, 0.500),
-        ("dryout_500n", "500n", "25m", "500m", 0.3, 500e-9, 0.025, 0.500),
+        ("nom_250n_50m", "250n", "25m", "50m", 1.0, 250e-9, 0.025, 0.050, "100m", 1.0),
+        ("nom_100n_50m", "100n", "25m", "50m", 1.0, 100e-9, 0.025, 0.050, "100m", 1.0),
+        ("nom_500n_50m", "500n", "25m", "50m", 1.0, 500e-9, 0.025, 0.050, "100m", 1.0),
+        ("esr150m_250n", "250n", "25m", "150m", 1.0, 250e-9, 0.025, 0.150, "300m", 1.0),
+        ("lowesr_20m_250n", "250n", "10m", "20m", 1.0, 250e-9, 0.010, 0.020, "40m", 1.0),
+        ("lowesr_20m_500n", "500n", "10m", "20m", 1.0, 500e-9, 0.010, 0.020, "40m", 1.0),
+        ("dryout_250n", "250n", "25m", "500m", 0.3, 250e-9, 0.025, 0.500, "1.0", 0.3),
+        ("dryout_500n", "500n", "25m", "500m", 0.3, 500e-9, 0.025, 0.500, "1.0", 0.3),
     ]
 
     ac_results: dict[str, tuple[float, float, float, float]] = {}
-    for label, lh, rh, esr, cs, l_val, r_val, esr_val in ac_grid:
-        pk_db, zmax, fzm = _run_ac_case(f"ac_{label}", lh, rh, esr, c_scale=cs)
-        c_tot = 2.0 * 470e-6 * cs + 4.0 * 4.7e-6 + 2.0 * 100e-9
+    for label, lh, rh, esr, cs, l_val, r_val, esr_val, c116_e, c116_s in ac_grid:
+        pk_db, zmax, fzm = _run_ac_case(f"ac_{label}", lh, rh, esr, c_scale=cs, c116_esr=c116_e, c116_scale=c116_s)
+        c_tot = 6.0 * 470e-6 * cs + 47e-6 * c116_s + 6.0 * 4.7e-6 + 2.0 * 100e-9
         r0 = math.sqrt(l_val / c_tot)
-        zeta = (r_val + 0.5 * esr_val) / (2.0 * r0)
+        zeta = (r_val + esr_val / 6.0) / (2.0 * r0)
         ac_results[label] = (pk_db, zmax, fzm, zeta)
 
     # Save combined AC transfer & impedance wave CSV for plotting
@@ -206,12 +223,12 @@ X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS
     w_low_z = "results/raw/integration/int05_48v_hotplug_tvs/ac_w_low_z.csv"
     w_dry_z = "results/raw/integration/int05_48v_hotplug_tvs/ac_w_dry_z.csv"
 
-    _run_ac_case("ac_plot_nom", "250n", "25m", "50m", 1.0, wave_rel=w_nom_tf)
-    _run_ac_case("ac_plot_low", "500n", "10m", "20m", 1.0, wave_rel=w_low_tf)
-    _run_ac_case("ac_plot_dry", "500n", "25m", "500m", 0.3, wave_rel=w_dry_tf)
-    _run_ac_z_wave("ac_z_nom", "250n", "25m", "50m", 1.0, w_nom_z)
-    _run_ac_z_wave("ac_z_low", "500n", "10m", "20m", 1.0, w_low_z)
-    _run_ac_z_wave("ac_z_dry", "500n", "25m", "500m", 0.3, w_dry_z)
+    _run_ac_case("ac_plot_nom", "250n", "25m", "50m", 1.0, wave_rel=w_nom_tf, c116_esr="100m", c116_scale=1.0)
+    _run_ac_case("ac_plot_low", "500n", "10m", "20m", 1.0, wave_rel=w_low_tf, c116_esr="40m", c116_scale=1.0)
+    _run_ac_case("ac_plot_dry", "500n", "25m", "500m", 0.3, wave_rel=w_dry_tf, c116_esr="1.0", c116_scale=0.3)
+    _run_ac_z_wave("ac_z_nom", "250n", "25m", "50m", 1.0, w_nom_z, c116_esr="100m", c116_scale=1.0)
+    _run_ac_z_wave("ac_z_low", "500n", "10m", "20m", 1.0, w_low_z, c116_esr="40m", c116_scale=1.0)
+    _run_ac_z_wave("ac_z_dry", "500n", "25m", "500m", 0.3, w_dry_z, c116_esr="1.0", c116_scale=0.3)
 
     d_ntf = parse_wrdata(REPO_ROOT / w_nom_tf)
     d_ltf = parse_wrdata(REPO_ROOT / w_low_tf)
@@ -248,7 +265,7 @@ X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS
         ["i_d102_54v6_ua", f"{an['i_d103_54v6_ua']:.4f}", f"{m_op['i_d102_54v6']*1e6:.4f}", f"{abs(m_op['i_d102_54v6']*1e6-an['i_d103_54v6_ua'])/an['i_d103_54v6_ua']*100:.2f}%", "< 5.0 uA", "PASS" if m_op["i_d102_54v6"] < 5e-6 else "FAIL"],
     ]
 
-    for label, _, _, _, _, _, _, _ in ac_grid:
+    for label, _, _, _, _, _, _, _, _, _ in ac_grid:
         pk_db, zmax, fzm, zeta = ac_results[label]
         if pk_db >= 3.0:
             st = "FAIL_PEAKING (>=3dB)"
@@ -293,6 +310,7 @@ def _run_flt08a_case(
     tmax: str = "0.2u",
     wave_rel: str | None = None,
 ) -> tuple[list[str], dict[str, float]]:
+    cap_p = _dut_cap_params(esr, c_scale, c116_esr="100m" if esr == "50m" else "40m", c116_scale=c_scale)
     wr_cmd = f"wrdata {wave_rel} v(V48_ACTUATOR) v(V48_LARM) i_inrush i_d103" if wave_rel else ""
     deck = f"""* TC-INT05-FLT: {scenario} (tmax={tmax})
 .include "sim/options/default_trap.inc"
@@ -304,7 +322,7 @@ V_batt N_SRC 0 PWL(0 0 50u 0 51u 54.6 1m 54.6)
 L_har N_SRC N_IND {l_har}
 R_har N_IND V48_BATTERY {r_har}
 V_am_in V48_BATTERY V48_BATT_IN 0
-X_dut V48_BATT_IN V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_esr={esr} c109_esr={esr} c103_scale={c_scale} c109_scale={c_scale}
+X_dut V48_BATT_IN V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p}
 
 .control
   unset askquit
@@ -313,19 +331,22 @@ X_dut V48_BATT_IN V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_es
   option numdgt=7
   save all @r.x_dut.x_d103.r_open[i]
 
-  tran {tmax} 600u 0 {tmax}
+  tran {tmax} 800u 0 {tmax}
   if $sim_status = 1
     quit 1
   end
   let i_inrush = abs(i(V_am_in))
   let i_d103   = abs(@r.x_dut.x_d103.r_open[i])
   let p_d103   = v(V48_ACTUATOR) * i_d103
+  let v_r112   = v(V48_ACTUATOR) - v(x_dut.damp_mid)
+  let p_r112   = (v_r112 * v_r112) / 0.22
 
   meas tran v_48v_pk MAX v(V48_ACTUATOR)
   meas tran v_larm_pk MAX v(V48_LARM)
   meas tran i_inrush_pk MAX i_inrush
   meas tran p_d103_pk MAX p_d103
-  print v_48v_pk v_larm_pk i_inrush_pk p_d103_pk
+  meas tran p_r112_pk MAX p_r112
+  print v_48v_pk v_larm_pk i_inrush_pk p_d103_pk p_r112_pk
   {wr_cmd}
   quit 0
 .endc
@@ -354,6 +375,7 @@ X_dut V48_BATT_IN V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_es
         "0.0000",
         "0.0000",
         "975.0",  # 65% of 1500 W baseline
+        f"{float(m['p_r112_pk']):.2f}",
         "PENDING",
         status,
     ]
@@ -383,6 +405,7 @@ def _run_flt08b_case(
     load_l = f"R_load_l N_SW_L 0 {r_load_l:.6f}" if i_larm > 0 else ""
     load_r = f"R_load_r N_SW_R 0 {r_load_r:.6f}" if i_rarm > 0 else ""
 
+    cap_p = _dut_cap_params(esr, c_scale, c116_esr="100m", c116_scale=c_scale)
     deck = f"""* TC-INT05-FLT: {scenario}
 .include "sim/options/default_trap.inc"
 {_common_includes()}
@@ -393,7 +416,7 @@ def _run_flt08b_case(
 V_batt N_SRC 0 DC 54.6
 L_har N_SRC N_IND {l_har}
 R_har N_IND V48_BATTERY {r_har}
-X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS c103_esr={esr} c109_esr={esr} c103_scale={c_scale} c109_scale={c_scale} l101_scale={l_scale:.6g} l102_scale={l_scale:.6g}
+X_dut V48_BATTERY V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p} l101_scale={l_scale:.6g} l102_scale={l_scale:.6g}
 
 V_ctrl V_CTRL 0 PWL(0 5 50u 5 51u 0 300u 0)
 {sw_l_on}
@@ -418,12 +441,15 @@ V_ctrl V_CTRL 0 PWL(0 5 50u 5 51u 0 300u 0)
   let p_d103 = v(V48_ACTUATOR) * i_d103
   let p_d101 = v(V48_LARM) * i_d101
   let p_d102 = v(V48_RARM) * i_d102
+  let v_r112 = v(V48_ACTUATOR) - v(x_dut.damp_mid)
+  let p_r112 = (v_r112 * v_r112) / 0.22
 
   meas tran v_48v_pk MAX v(V48_ACTUATOR)
   meas tran v_larm_pk MAX v(V48_LARM)
   meas tran p_d103_pk MAX p_d103
   meas tran p_d101_pk MAX p_d101
-  print v_48v_pk v_larm_pk p_d103_pk p_d101_pk
+  meas tran p_r112_pk MAX p_r112
+  print v_48v_pk v_larm_pk p_d103_pk p_d101_pk p_r112_pk
   {wr_cmd}
   quit 0
 .endc
@@ -471,6 +497,7 @@ V_ctrl V_CTRL 0 PWL(0 5 50u 5 51u 0 300u 0)
         f"{p_d101_pk:.3f}",
         f"{e_tvs_tot_j*1e3:.4f}",
         f"{ppp_65_w:.1f}",
+        f"{float(res.measurements['p_r112_pk']):.2f}",
         "NO_RINGING",
         status,
     ]
@@ -495,9 +522,9 @@ def run_flt() -> None:
         t_start=50e-6, t_end=350e-6, rel_tol=0.10,
     )
     ring_tag = f"{ring['verdict']} (dVpp={ring['pp_nom_v']:.2f}V/{ring['pp_fine_v']:.2f}V)"
-    r_nom_250[8] = ring["verdict"]
-    r_nom_500[8] = ring["verdict"]
-    r_low_500[8] = ring_tag
+    r_nom_250[9] = ring["verdict"]
+    r_nom_500[9] = ring["verdict"]
+    r_low_500[9] = ring_tag
     rows.extend([r_nom_250, r_nom_500, r_low_500])
 
     # 2. FLT-08b Arm Stall / Load-Dump Release (60 A total & 32 A single-arm, 500 nH & 5 uH)
@@ -514,14 +541,14 @@ def run_flt() -> None:
         w.writerow([
             "scenario", "v_48v_pk", "v_larm_pk", "i_inrush_pk",
             "p_d103_pk", "p_d101_pk", "e_tvs_tot_mj", "ppp_65pct_w",
-            "ring_verdict", "status",
+            "p_r112_pk_w", "ring_verdict", "status",
         ])
         w.writerows(rows)
 
     for r in rows:
         print(
             f"INT05-FLT {r[0]}: V48_pk={r[1]}V, Vlarm_pk={r[2]}V, I={r[3]}A, "
-            f"P_D103={r[4]}W, P_D101={r[5]}W, E_tot={r[6]}mJ (lim={r[7]}W) -> {r[9]}"
+            f"P_D103={r[4]}W, P_D101={r[5]}W, P_R112={r[8]}W, E_tot={r[6]}mJ (lim={r[7]}W) -> {r[10]}"
         )
 
 

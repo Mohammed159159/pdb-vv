@@ -1,192 +1,173 @@
-# 04 — Recommendations and ECO Action Register
+# 04 — Recommendations and ECO Action Register (`PDB_MERGED` Rev 2)
 
-This is the **single source of truth** for recommendation status, priorities, proposed remediation, and closure checks for the PDB V&V findings. The traceability matrix and derating audit remain the sources for detailed results; the HIL report remains the source for bench procedures and safety restrictions. Report 03 points here instead of duplicating the ECO checklist.
+This is the **single source of truth** for recommendation status, priorities, Rev 2 (`2026-12-15`) ECO dispositions, and closure checks for the PDB V&V findings. The traceability matrix ([Report 01](01-traceability-wcca-matrix.md)) and derating audit ([Report 02](02-eee-stress-derating-audit.md)) remain the sources for detailed SPICE results; [Report 03](03-hil-bench-bringup-protocol.md) retains the staged bring-up procedures and safety holds.
 
-`FAIL`, `FLAG`, and pass-with-flag labels reflect the verification reports. A simulated result is not hardware qualification. Recommendations remain open until the analysis and any specified qualified-board verification are complete and recorded.
+`FAIL`, `FLAG`, `PASS (SPICE)`, and `CLOSED IN SPICE` labels reflect the V&V simulations and schematic audit. **A simulated result is not hardware qualification.** Closure checkboxes (`[ ] Verified`) remain open until hardware bring-up / qualified-board verification is executed and recorded.
 
-**Safety hold:** Do not apply the full `54.6 V` `FLT-01` fault to the as-built `IRF4905` / `0805` clamp stage. Any such verification is limited to an engineering qualification unit, with current-limited supplies and protective shielding, and only after `ECO-01` / `ECO-02` changes are populated and reviewed. Do not connect the Jetson until the measured OVP trip is strictly below `20.00 V`. See [Report 03, §3](03-hil-bench-bringup-protocol.md).
+**Safety hold (Remains in Force for Rev 2):** Do **not** apply the full `54.6 V` `FLT-01` fault to the Rev 2 `IRF4905` (`Q301`, `Q303`) / `0805` (`R319/R320/R327/R328`) / `35 V` capacitor (`C301/C308`) stage. Any `54.6 V` fault test is restricted to an engineering qualification unit with current-limited supplies and protective shielding, and only after `ECO-01`, `ECO-02`, and `C301/C308` (`>= 63 V`) changes are populated and reviewed. Do **not** connect the Jetson Orin Nano until `RV301` is calibrated and measured strictly below `20.00 V` (`<= 19.60 V` recommended). See [Report 03, §3](03-hil-bench-bringup-protocol.md).
 
-The `HIGH`, `MED`, and `LOW` priorities for ECO-01–ECO-10 are transferred from the former Report 03 ECO checklist; they are not new risk ratings. The additional findings and verification checks have no ECO ID or priority assigned by the reports.
+The `HIGH`, `MED`, and `LOW` priorities for `ECO-01`–`ECO-10` follow the Rev 1 ECO checklist. The additional findings have no formal ECO ID assigned.
 
 ## Quick overview
 
-| Action | Priority | Report status | Finding / trace | Recommended direction | Closure sign-off |
+| Action | Priority | Rev 2 Disposition & Report Status | Rev 1 -> Rev 2 Finding / Trace | Remaining Direction / Gate | Hardware Sign-Off |
 | :--- | :---: | :--- | :--- | :--- | :---: |
-| [ECO-01](#eco-01) — OVP pass switches | HIGH | FLAG / FAIL (derating) | `REQ-SAFE-19V-03`, `FLT-01`; `Q301=49.20 V`, `Q303=52.19 V` vs. `44 V` derated limit | Evaluate a suitably rated switch at both positions, including SOA and thermal margin. | [ ] Verified |
-| [ECO-02](#eco-02) — Clamp resistors | HIGH | FAIL | `REQ-SAFE-19V-04`, `FLT-01`; fault power exceeds the `0805` derated limit | Re-rate the resistors or redesign the clamp, then recheck sustained fault stress. | [ ] Verified |
-| [ECO-03](#eco-03) — Jetson OVP threshold | HIGH | FAIL | `REQ-SAFE-19V-01/02`; EOL trip range `[18.645, 20.955] V` violates both limits | Tighten threshold tolerance / add suitable hysteresis; meet both EOL limits. | [ ] Verified |
-| [ECO-04](#eco-04) — E-Stop / ADC input clamps | HIGH | FAIL / FLAG | `REQ-SAFE-SENS-02/04`; GPIO readings exceed `3.60 V` | Add and verify clamps on the named inputs; check rail interaction. | [ ] Verified |
-| [ECO-05](#eco-05) — 3.3 V crowbar and capacitors | HIGH | FAIL / FLAG | `REQ-SAFE-3V3-02/03`, `FLT-05`; `D501` overload and tantalum derating flag | Rework crowbar energy handling; verify `C501/C503` voltage ratings and PTC coordination. | [ ] Verified |
-| [ECO-06](#eco-06) — 48 V LED resistor | MED | FLAG / FAIL | `REQ-FUNC-48V-01`, `REQ-SAFE-48V-03`; `R111` is above derated power | Re-rate or change `R111`; verify dissipation and indicator function. | [ ] Verified |
-| [ECO-07](#eco-07) — Motor-bus release transient | MED | FLAG | `REQ-SAFE-48V-02`, `GAP-A-04`, `FLT-08b`; peak reaches `107.522 V` | Resolve actual driver withstand and motor-bus limit; evaluate lower clamping / energy management. | [ ] Verified |
-| [ECO-08](#eco-08) — Ground-bounce immunity | MED | PASS nominal / FLAG fault | `REQ-SAFE-SYS-01`; `-1.0 V` shift falsely activates `Q201` | Preserve `NT101` impedance target or validate a reviewed noise-immunity change. | [ ] Verified |
-| [ECO-09](#eco-09) — ESP32 rail sequencing | LOW | PASS relays / FLAG skew | `REQ-SAFE-SYS-02`; injection `2.1820 mA` exceeds `2.0 mA` | Coordinate rails or reduce pull-up injection; retest skew cases. | [ ] Verified |
-| [ECO-10](#eco-10) — Schematic / artifact cleanup | LOW | Not a test result | `GAP-C-04`; dangling label, library-symbol mismatches, stale release artifacts | Resolve the gap-register items and regenerate sign-off artifacts before schematic release. | [ ] Verified |
-| [Additional — INT01 C301](#additional-int01-c301) | Not assigned | CHECK / unassigned | `FLT-01`; `C301` is `35 V` rated and the audit flags the `54.6 V` fault, but no terminal peak is reported | Measure the `C301` terminal voltage through `FLT-01` and disposition against the rating. | Not assigned |
-| [Additional — INT02 FLT-09](#additional-int02-flt-09) | Not assigned | FLAG | `REQ-SAFE-SENS-03`, `FLT-09`; pin reaches `3.9147 V` | Investigate the open-ground / mux path and verify every affected pin. | Not assigned |
-| [Additional — INT02 R109](#additional-int02-flt-04-r109) | Not assigned | CHECK (pulse evidence unavailable) | `FLT-04`; current harness does not measure R109 pulse stress | Add traceable waveform and installed-part rating evidence before disposition. | Not assigned |
-| [Additional — INT04](#additional-int04) | Not assigned | PASS with FLAG / thermal prerequisite | `REQ-FUNC-3V3-01`; `F501` output is `3.1235 V` at `500 mA`; `U501` thermal path is conditional | Confirm the `500 mA` load requirement; if required, close rail-drop and thermal-path checks without bypassing protection. | Not assigned |
-| [Additional — INT05](#additional-int05) | Not assigned | FLAG / FAIL | `REQ-FUNC-48V-02`, `REQ-SAFE-48V-03`; EOL peaking is `3.4678 dB` | Re-evaluate damping across the stated range and EOL corners. | Not assigned |
+| [ECO-01](#eco-01) — OVP pass switches | HIGH | **OPEN** (FLAG / FAIL derating) | `Q301`/`Q303` remain `IRF4905` (`55 V`); `FLT-01`: `Q301=49.05 V`, `Q303=51.93 V` vs `44 V` limit (`IRF9540N`: `49.23 V` PASS) | Replace `Q301` & `Q303` with `-100 V` PMOS (`IRF9540N` + heatsink or `RDS(on) <= 30 mΩ`) and qualify thermally. | [ ] Verified |
+| [ECO-02](#eco-02) — Clamp resistors | HIGH | **OPEN** (FAIL derating) | `R319/R320/R327/R328` remain `0805`; `FLT-01`: `R319/327 = 0.573 W` (`458%`), `R320/328 = 0.298 W` (`238%`) | Upgrade to pulse/power-rated `>= 1 W` (`4.7k`) and `>= 0.5 W` (`10k`) or series pairs and verify continuous `54.6 V` fault power. | [ ] Verified |
+| [ECO-03](#eco-03) — Jetson OVP threshold | HIGH | **PARTIAL** (Improved in Rev 2; Post-Cal WCCA & Trim Corner FAIL) | Split `19V_JET_BUS`/`19V5_PD_BUS`; `D301/308 SMBJ22A` (`19.5 V` PD standoff OK); `0.431/0.451 V` hyst; Post-Cal EVA `[19.185, 20.585] V` (`>= 20 V`), `TrimMax(9k,-2%)=19.415 V` | Tune `RV301 <= 19.60 V` on bench; next spin widen trim (`R315 -> 62k` or `RV301=20k`) and upgrade `U301` to `TL431B` (`±0.4%`). | [ ] Verified |
+| [ECO-04](#eco-04) — E-Stop / ADC input clamps | HIGH | **CLOSED IN SPICE** (`PASS`) | Schematic added all 10 `BAT54S` clamps (`D105–D107, D202–D203, D304–D307, D403`); `ESTOP_OK <= 3.531 V`, `ADC_V19 = 3.522 V`, `SYS03 3V3_pk = 3.298 V` (`0 uA` ESD) | Verify `BAT54S` clamp thresholds and pin voltages during staged bring-up. Note `ADC_V19` only monitors `19V_JET_BUS`. | [ ] Verified |
+| [ECO-05](#eco-05) — 3.3 V crowbar & capacitors | HIGH | **CLOSED IN SPICE** (`PASS`) | Replaced `D501` w/ active SCR crowbar (`Q501 BT151-600R`, `U502 TL431`, `Q502 BC557`); `C501 -> 50V X7R`, `C503 -> 16V Al-Elec`; `I2t <= 2.61 A2s << 50 A2s`, `0/25/85 °C` latch | Verify `U502` TO-92 pinout (`1=REF, 2=A, 3=K`), `C503` ESR `[0.1, 5.0] Ω`, and `WT-1206-050` clearing datasheet vs `I(t)`. | [ ] Verified |
+| [ECO-06](#eco-06) — 48 V LED resistor | MED | **CLOSED IN SPICE** (`PASS`) | `R111` upgraded `22k -> 33k` `1206`; `P_R111` dropped `0.1261 W -> 0.08412 W` (`33.6%` of `0.25 W`, `<= 0.125 W` limit) | Confirm indicator visibility at `42–54.6 V` during bring-up. | [ ] Verified |
+| [ECO-07](#eco-07) — Motor-bus release transient | MED | **CLOSED IN SPICE** (`PASS`, `GAP-A-04` resolved) | Added `C117/C118 470uF + C122 4.7uF` (`LARM`) & `C119/C121 + C123` (`RARM`); `FLT-08b 60 A` peak dropped `107.52 V -> 56.188 V <= 60 V` | Confirm XT90-S precharge (`~2.9 mF` total bulk) and scope `48V_LARM/RARM` under actuator release. | [ ] Verified |
+| [ECO-08](#eco-08) — Ground-bounce immunity | MED | **OPEN** (PASS `60 A` / FLAG `-1 V`) | Unchanged: `60 A` across `5m+5n` `NT101` (`ΔV=0.3294 V`) passes (`Q401=29.4 uA`); forced `-1.0 V` bounce turns on `Q201` (`4.5218 V`) | Enforce `NT101 <= 5 mΩ + 5 nH` PCB Cu and verify `GNDA–GNDPWR` noise `< 0.30 V` under step load. | [ ] Verified |
+| [ECO-09](#eco-09) — ESP32 rail sequencing | LOW | **IMPROVED / OPEN** (PASS Relays / FLAG Skew) | `R_PULL=2.0 kΩ` (`5×10k` I2C) halved `SEQ6` aggregated `I_ESD` (`2.74/2.18 mA -> 1.2900 mA`, `~0.26 mA`/pin `< 1 mA`/pin) | Keep `VDD_ESP` domain sequencing under bring-up review or gate pull-ups from `VDD_ESP`. | [ ] Verified |
+| [ECO-10](#eco-10) — Schematic / artifact cleanup | LOW | **CLOSED** (Schematic / BOM / ERC) | `ON_OFF_BTN` dangling label & 6 symbol mismatches fixed; `PDB_MERGED-erc_safety.rpt = 0 errors, 0 warnings`; BOM & Safety Report regenerated | Verify `PDB_MERGED` PDF/CSV exports match released manufacturing pack prior to tagging. | [ ] Verified |
+| [Additional — INT01 C301/C308](#additional-int01-c301c308) | Not assigned | **ESCALATED: CONFIRMED FAIL** (`FLT-01`) | Added `V_c301_pk` / `V_c308_pk` probes: input caps sit upstream of `Q301/Q303` and see **`53.285 V` (`D301` intact) to `54.600 V` (open)** vs `35 V` AMR (`156%`) | Upgrade `C301` & `C308` (`470 µF`) to **`>= 63 V`** (`100 V` preferred) before clearing `54.6 V` `FLT-01` safety hold. | Not assigned |
+| [Additional — INT02 FLT-09](#additional-int02-flt-09) | Not assigned | **CLOSED IN SPICE** (`PASS`) | New `D105–D107, D203, D305, D307, D403` `BAT54S` clamps clamp all open-ground sensors: `3.9147 V -> 3.4998 V <= 3.60 V` | Covered under `ECO-04` bring-up verification. | Not assigned |
+| [Additional — INT02 R109](#additional-int02-flt-04-r109) | Not assigned | **SPICE MEASURED** (`PASS`; check MPN) | Added `V_R109` & `P_R109` probes in `int02`: `FLT-04 94 V` peak = **`91.40 V` (`60.9%` V) & `0.04177 W` (`33.4%` P)** | Confirm installed `R109` `0805` MPN working/pulse voltage rating exceeds `91.4 V` `10 ms` surge. | Not assigned |
+| [Additional — INT04](#additional-int04) | Not assigned | **OPEN** (`FLAG F501` / Thermal) | Unchanged: `F501` drops output to `3.1235 V` at `500 mA`; `U501` (`0.851 W`) requires `<= 29 °C/W` Cu pour | Confirm actual 3.3 V load envelope (`<= 300 mA` passes `>= 3.20 V`) and verify `U501` Cu thermal resistance. | Not assigned |
+| [Additional — INT05](#additional-int05) | Not assigned | **CLOSED IN SPICE** (`PASS`) | Added `R112 0.22 Ω 7 W + C116 47 µF 100 V` + `C117–C123`; EOL dry-out peaking dropped `3.4678 dB -> -0.0001 dB`; `zeta=0.51` low-ESR (`1.09 dB`) | Confirm `R112` 7 W wirewound surge/mounting and XT90-S precharge behavior in `FLT-08a` bench test. | Not assigned |
+
+---
 
 ## Detailed recommendations
 
 ### ECO-01
 
-**Re-rate the 19 V OVP pass switches**
+**Re-rate the 19 V OVP pass switches (`Q301`, `Q303`) — STILL OPEN**
 
-**Trace:** `REQ-SAFE-19V-03`, `FLT-01` (**FLAG in the traceability matrix / FAIL in the derating audit**). The raw-backed values are `Q301 = 49.20 V` (`89.5%` of the `55 V` AMR) and `Q303 = 52.19 V` (`94.9%` of AMR), both above the `44 V` derated limit. Evaluate the report's `IRF9540N` (`-100 V`) option with a small TO-220 heatsink (`~1.05–1.4 W` dissipation at `85 °C`), or an equivalent `-100 V`, `RDS(on) <= 30 mΩ` device, at **each** position. Include dissipation, SOA, and thermal path; the alternate-device result reported for `Q301` does not qualify `Q303` by itself. Report 02 also marks `Q302/Q304` as **CHECK** at `Vce=11.88 V`; confirm the updated `FLT-01` case stays below their `36 V` derated limit. This check alone does not call for a transistor substitution.
+**Trace:** `REQ-SAFE-19V-03`, `FLT-01` (**FLAG in Report 01 / FAIL in Report 02**). In Rev 2 (`PDB_MERGED`), both `Q301` (`19V_JET_BUS`) and `Q303` (`19V5_PD_BUS`) remain **`IRF4905`** (`-55 V` AMR). Updated SPICE results measure **`Q301 = 47.74–49.05 V`** (`89.2%` AMR) and **`Q303 = 50.62–51.93 V`** (`94.4%` AMR) during a `54.6 V` buck short, both exceeding the `44.0 V` (`80%`) derated limit and approaching breakdown. The `IRF9540N` (`-100 V`) evaluation variant reaches `47.91–49.23 V` (`49.2%` of `-100 V`, `PASS` on `Vds`, with `0.92 W` steady-state Jetson loss requiring a small TO-220 heatsink at `85 °C` ambient). `Q302/Q304` (`BC557B`) stay safely at `11.92 V` (`26.5%` Vce).
 
-**Close when:** fault/WCCA analysis shows both devices within derated voltage, SOA, and thermal limits, followed by controlled qualification-board verification. The Report 03 §3 restrictions in the safety hold apply.
+**Close when:** Both `Q301` and `Q303` are upgraded to `-100 V` (`RDS(on) <= 30 mΩ` preferred) devices with verified thermal and SOA margins, `C301/C308` are re-rated (`>= 63 V`), and controlled qualification-board testing clears the Report 03 §3 safety hold.
 
 **Sources:** [Report 01, Slice 1](01-traceability-wcca-matrix.md) · [Report 02, Slice 1](02-eee-stress-derating-audit.md) · [FLT-01 metrics](../metrics/int01_flt.csv) · [fault plot](../plots/int01_flt01_buck_short.svg).
 
 ### ECO-02
 
-**Correct fault power stress in the clamp resistors**
+**Correct fault power stress in the OVP clamp resistors (`R319/R320`, `R327/R328`) — STILL OPEN**
 
-**Trace:** `REQ-SAFE-19V-04`, `FLT-01` (**FAIL**). The audit reports `0.573 W` for `R319/R327` and `0.298 W` for `R320/R328`, above the `0805` derated limit. Candidate directions are at least `1 W` for `R319/R327` and `0.5 W` for `R320/R328`, suitable series pairs, or a clamp redesign. Check both continuous fault power and working voltage; do not treat a nominally higher wattage as sufficient without checking package and layout conditions.
+**Trace:** `REQ-SAFE-19V-04`, `FLT-01` (**FAIL**). All four resistors remain `0805` (`0.125 W` rated, `0.0625 W` derated) in Rev 2. Sustained `54.6 V` fault SPICE dissipation measures **`0.544–0.573 W` (`458%`)** on `R319/R327` (`4.7 kΩ`) and **`0.284–0.298 W` (`238%`)** on `R320/R328` (`10 kΩ`).
 
-**Close when:** the sustained-fault analysis demonstrates compliance with the chosen resistor/clamp ratings and the change is reviewed before full-voltage hardware fault injection.
+**Close when:** `R319/R327` (`>= 1 W` pulse/continuous rated) and `R320/R328` (`>= 0.5 W` or series-parallel pairs) are upgraded with verified working-voltage and layout thermal derating before removing the `54.6 V` safety hold.
 
-**Sources:** [Report 01, Slice 1](01-traceability-wcca-matrix.md) · [Report 02, Slice 1](02-eee-stress-derating-audit.md) · [FLT-01 metrics](../metrics/int01_flt.csv) · [Report 03, §3 safety restrictions](03-hil-bench-bringup-protocol.md).
+**Sources:** [Report 01, Slice 1](01-traceability-wcca-matrix.md) · [Report 02, Slice 1](02-eee-stress-derating-audit.md) · [FLT-01 metrics](../metrics/int01_flt.csv).
 
 ### ECO-03
 
-**Bring the Jetson OVP threshold inside both EOL limits**
+**Bring the Jetson OVP threshold inside both EOL limits & cover trim corner — PARTIALLY ADDRESSED**
 
-**Trace:** `REQ-SAFE-19V-01/02` (**FAIL**). The Jetson EOL EVA range is `[18.645, 20.955] V`, violating the `>19.0 V` nuisance-trip floor and the `<20.0 V` maximum. Candidate design directions are `0.1%` resistors for `R315–R317`, a `TL431A` (`±0.5%`), or positive-feedback hysteresis targeting about `19.55 V`; treat these as candidates for engineering evaluation, not automatic replacements.
+**Trace:** `REQ-SAFE-19V-01/02`, `REQ-FUNC-19V-02` (**PASS Nominal/Hysteresis / FAIL Post-Cal Max & Trim Corner**). Rev 2 implemented four major improvements:
+1. Split `19V_BUS` into isolated `19V_JET_BUS` (`J301`) and `19V5_PD_BUS` (`J304`) inputs; upgraded `D301` and added `D308` as **`SMBJ22A`** (`VRWM = 22 V`), resolving the `19.5 V` PD standoff exposure cleanly (`0.22 µA` leakage). Note: `ADC_V19` (`R307/R308`, `D304`) monitors **`19V_JET_BUS` only**; `19V5_PD_BUS` has digital `PD_PWR_OK` / `LED301` status only.
+2. Added `R331/R333` (`2.2 MΩ`) + `R332/R334` (`1 MΩ`) positive feedback hysteresis (`0.431 V` Jet / `0.451 V` PD measured in SPICE) and `C317/C318` (`220 pF` C0G) ref filtering.
+3. Added `RV301`/`RV302` (`10 kΩ 3296W`) calibration trimmers and `J305`/`J308` OVP headers (`Mode 1 BYP = 22.49 V` out; `Mode 2 NO_SHUNT = 0.001 V` fail-safe OFF).
 
-**Close when:** the applicable OAT/EVA/WCCA results satisfy both bounds and a current-limited board ramp confirms a trip **strictly below `20.00 V`** before connecting the Jetson.
+**Remaining gaps in Rev 2:**
+- Uncalibrated EOL EVA spans `[18.525, 21.295] V` (calibration mandatory before power-on).
+- Even *after* trimmer calibration at `19.865 V` (`±0.5%` calibration accuracy + plain `TL431 ±2%` drift + tempco), Jetson post-cal EVA is **`[19.185, 20.585] V` (`FAIL >= 20.0 V`)** (`99.73% MC PI = [19.679, 20.052] V`).
+- At `-10%` trimmer tolerance (`9.0 kΩ`) paired with `-2% TL431 Vref`, maximum `RV301` trim reach is only **`19.415 V < 20.0 V`**.
+
+**Close when:** Production/bring-up calibration adjusts `RV301 <= 19.60 V` (eliminating `>= 20.0 V` drift exposure), and the next PCB spin widens `RV301` reach (`R315 -> 62 kΩ` or `RV301 -> 20 kΩ`) and upgrades `U301` to `TL431B` (`±0.4%`).
 
 **Sources:** [Report 01, Slice 1](01-traceability-wcca-matrix.md) · [Report 03, §2 step 4](03-hil-bench-bringup-protocol.md) · [WCCA plot](../plots/int01_wcca_mc.svg) · [WCCA metrics](../metrics/int01_wcca.csv).
 
 ### ECO-04
 
-**Protect the E-Stop and 19 V ADC inputs**
+**Protect E-Stop and all external/internal ADC inputs (`BAT54S` clamps) — CLOSED IN SPICE**
 
-**Trace:** `REQ-SAFE-SENS-02/04`, `REQ-SAFE-SYS-03` (**FAIL / FLAG**). As-built simulations put `ESTOP_OK` at `3.9351 V` and `ADC_V19` at `3.9450 V`, above the `3.60 V` pin limit. Evaluate the `BAT54S` clamp proposal for these two signals, including orientation (`A=GNDA`, `K=3.3V`, `COM=signal`) and interaction with the `3.3 V` rail. The `SYS03` corrected-case pass is not evidence that the as-built board is already protected.
+**Trace:** `REQ-SAFE-SENS-02/03/04`, `REQ-SAFE-SYS-03` (**PASS**). Rev 2 added all **10 `BAT54S` dual Schottky clamps** (`D105`, `D106`, `D107`, `D202`, `D203`, `D304`, `D305`, `D306`, `D307`, `D403`, wired `1=GNDA, 2=3.3V, 3=signal`) alongside `D104`. Rev 2 SPICE results:
+- `FLT-03` (`12V_BUCK` `21–25 V` OV): `ESTOP_OK` dropped from `3.9351 V` (Rev 1 FAIL) to **`3.5160–3.5305 V`** (`0.00 µA` ESD).
+- `FLT-01` (`ADC_V19` @ `54.6 V`): dropped from `3.9450 V` (Rev 1 FLAG) to **`3.5216 V`** (`0.00 µA` ESD).
+- `FLT-09` (open sensor ground @ `4.5 V` on `ACT_I`, `V19_I`, `V12_I`): dropped from `3.9147 V` to **`3.4998 V`** (`0.00 µA` ESD).
+- `CIR-SYS03` combined simultaneous fault (`94 V + 21 V + 54.6 V`) at `2 mA` sleep: `3V3_OUT` peaks at **`3.2979 V` (`<= 3.45 V`)**, all ADC/GPIO pins `<= 3.5195 V`, `I_ESD = 0.0000 mA`.
 
-**Close when:** fault-corner pin voltages meet the `3.60 V` limit, the rail remains within its stated limit, and the specified bench checks pass.
+**Close when:** Staged bring-up confirms clamped pin levels `< 3.60 V` on hardware.
 
-**Sources:** [Report 01, Slices 2 and 6](01-traceability-wcca-matrix.md) · [Report 02, Slice 2](02-eee-stress-derating-audit.md) · [INT02 fault metrics](../metrics/int02_flt.csv) · [SYS03 fault plot](../plots/sys03_fault_prop.svg).
+**Sources:** [Report 01, Slices 2 & 6](01-traceability-wcca-matrix.md) · [Report 02, Slice 2](02-eee-stress-derating-audit.md) · [INT02 fault metrics](../metrics/int02_flt.csv) · [SYS03 fault plot](../plots/sys03_fault_prop.svg).
 
 ### ECO-05
 
-**Make the 3.3 V crowbar and capacitors withstand the fault case**
+**Active 3.3 V SCR crowbar and capacitor upgrades — CLOSED IN SPICE**
 
-**Trace:** `REQ-SAFE-3V3-02/03`, `FLT-05` (**FAIL / FLAG**). `D501` is reported at `10.532 W` peak and `4.974 W` in the PTC blind spot, versus its `1 W` rating. The tantalum voltage derating requires `C501/C503` to be rated at least `16 V`. Evaluate a higher-power Zener such as `1N5335B` or an active SCR crowbar, then verify the actual BOM ratings.
+**Trace:** `REQ-SAFE-3V3-02/03`, `FLT-05` (**PASS**). Rev 2 replaced the `1 W` `1N4730A` Zener (`D501`, `10.53 W` FAIL) with an active SCR crowbar (`Q501 BT151-600R` TO-220, `U502 TL431` TO-92, `Q502 BC557`, `R502 4.7k / R503 10k / R504 470 / R505 10k / R506 100 / R507 1k`) and replaced tantalum capacitors with **`C501 = 10 µF 50 V X7R`** (`10.4%` V) and **`C503 = 22 µF 16 V Al-Elec`** (`24.4%` fault / `32.5%` open). Rev 2 SPICE results:
+- Quiescent leakage at `3.3 V`: **`223.3 µA`** (`< 300 µA`); trip threshold: **`3.690 V`**.
+- `FLT-05` across `0/25/85 °C` and `F501 = 0.20–0.50 Ω`: `Q501` latches cleanly to **`0.975–1.411 V`**, clearing `F501` (`WT-1206-050`) in `8.0–55.0 ms` with **`I²t = 1.224–2.605 A²s`** (`<= 5.2%` of `50 A²s` BT151 rating).
+- Sustained `0.95 × I_trip` blind spot (`0 °C`): dissipates **`1.965 W <= 2 W`** (`TO-220`).
 
-For PTC coordination, compare extracted fault `I(t)` / `I²t` against manufacturer time-current and clearing data; a simulated PTC trip alone is not sign-off.
+**Close when:** Bring-up inspects `U502` TO-92 pinout (`1=REF, 2=A, 3=K`), confirms `C503` ESR `[0.1, 5.0] Ω`, and hardware checks PTC clearing time vs `WT-1206-050` curves.
 
-**Close when:** crowbar device energy/thermal limits are satisfied, BOM capacitor ratings are verified, PTC coordination is assessed against manufacturer data, and controlled qualification-board fault testing is complete.
-
-**Sources:** [Report 01, Slice 4](01-traceability-wcca-matrix.md) · [Report 02, Slice 4](02-eee-stress-derating-audit.md) · [INT04 fault metrics](../metrics/int04_flt.csv).
+**Sources:** [Report 01, Slice 4](01-traceability-wcca-matrix.md) · [Report 02, Slice 4](02-eee-stress-derating-audit.md) · [crowbar plot](../plots/int04_crowbar_fault.svg) · [INT04 fault metrics](../metrics/int04_flt.csv).
 
 ### ECO-06
 
-**Restore `R111` power margin at full-charge voltage**
+**Restore `R111` 48 V LED power margin — CLOSED IN SPICE**
 
-**Trace:** `REQ-FUNC-48V-01`, `REQ-SAFE-48V-03` (**FLAG / FAIL**). At `54.6 V`, the `22 kΩ` resistor dissipates `0.12606 W`, just above the `0.125 W` derated limit. Evaluate a `27 kΩ` or `33 kΩ` resistor, or a suitably rated `0.5 W` 1206 option. Confirm the selected value still meets the indicator's intended function.
+**Trace:** `REQ-FUNC-48V-01`, `REQ-SAFE-48V-03` (**PASS**). `R111` upgraded `22 kΩ -> 33 kΩ` (`1206`, `0.25 W`). SPICE power at `54.6 V` dropped from `0.12606 W` (FAIL) to **`0.08412 W`** (`33.6%` of `0.25 W`, well below the `0.125 W` 50% derated limit).
 
-**Close when:** dissipation is within the applicable derated limit at full-charge voltage and the indicator operates as required.
-
-**Sources:** [Report 01, Slice 5](01-traceability-wcca-matrix.md) · [Report 02, Slice 5](02-eee-stress-derating-audit.md) · [nominal metrics](../metrics/int05_nom.csv).
+**Close when:** Indicator LED brightness verified during Step 5 bring-up (`42–54.6 V`).
 
 ### ECO-07
 
-**Resolve the motor-bus overvoltage during inductive release**
+**Resolve 48 V motor-bus inductive release overvoltage (`GAP-A-04`) — CLOSED IN SPICE**
 
-**Trace:** `REQ-SAFE-48V-02`, `GAP-A-04`, `FLT-08b` (**FLAG**). The simulated clamp reaches `107.522 V`, above the stated `60 V` motor-bus limit. Do **not** close this item merely by confirming a `100 V` driver rating: the reported peak is higher than `100 V`. Confirm the actual driver transient/absolute-maximum limits and margin. If the `60 V` limit governs, evaluate lower clamping or local energy management such as a reviewed snubber approach.
+**Trace:** `REQ-SAFE-48V-02`, `GAP-A-04`, `FLT-08b` (**PASS**). Rev 2 added local bulk/HF capacitance downstream of `F101`/`F102` (`C117/C118 470 µF 100 V + C122 4.7 µF 100 V` on `48V_LARM_FUSED`, and `C119/C121 + C123` on `48V_RARM_FUSED`). In Rev 2 SPICE `FLT-08b` (`60 A` arm step across `5 µH` harness), `48V_LARM_FUSED` peak dropped from **`107.522 V` (Rev 1 FLAG) to `56.188 V` (`<= 60.0 V` motor-bus limit)**, with `P_D101 = 0.067–0.073 W`.
 
-**Close when:** the approved motor/driver voltage limit and margin are documented, and the resulting peak and stress meet that limit at both `32 A` and `60 A` cases.
-
-**Sources:** [Report 01, Slice 5](01-traceability-wcca-matrix.md) · [Report 02, Slice 5](02-eee-stress-derating-audit.md) · [FLT-08b metrics](../metrics/int05_flt.csv).
+**Close when:** XT90-S precharge (`~2.9 mF` total bank) and `FLT-08b` scope capture confirm peak `< 60 V` on hardware.
 
 ### ECO-08
 
-**Prevent false relay activation from ground bounce**
+**Preserve star-ground bounce immunity (`NT101`) — STILL OPEN**
 
-**Trace:** `REQ-SAFE-SYS-01` (**60 A nominal PASS / `-1.0 V` FLAG**). The simulated `-1.0 V` ground shift falsely turns on `Q201` (`LGRIP_IN = 4.5218 V`). Preserve the `NT101` impedance target (`<=5 mΩ + 5 nH`, corresponding to a reported `60 A` drop of `<=0.33 V`) or assess a reviewed input-noise-immunity change.
-
-**Close when:** the full ground-shift cases show no unintended relay activation and the board measurement of `GNDA`–`GNDPWR` and outputs during the specified actuator step meets the design limit.
-
-**Sources:** [Report 01, Slice 6](01-traceability-wcca-matrix.md) · [Report 02, Slice 6](02-eee-stress-derating-audit.md) · [ground-bounce plot](../plots/sys01_gnd_bounce.svg).
+**Trace:** `REQ-SAFE-SYS-01` (**PASS `60 A` / FLAG `-1.0 V`**). Unchanged in Rev 2: `60 A` arm step across nominal `NT101` (`5 mΩ + 5 nH`) gives `ΔV = 0.3294 V`, `I_Q401 = 29.35 µA` (`PASS`), while forced `-1.0 V` bounce turns `Q201` ON (`LGRIP_IN = 4.5218 V`). Verify `NT101` Cu impedance `<= 5 mΩ + 5 nH` and scope ground noise during actuator integration.
 
 ### ECO-09
 
-**Reduce ESP32 pull-up injection during rail sequencing**
+**Reduce ESP32 pull-up injection during 3.3 V / `VDD_ESP` skew — IMPROVED / STILL OPEN**
 
-**Trace:** `REQ-SAFE-SYS-02` (**relay outputs PASS / skew FLAG**). The aggregate injection is `2.1820 mA`, above the `2.0 mA` limit (about `0.55 mA` per pin). Evaluate shared-rail or `PGOOD` sequencing options.
-
-**Close when:** every specified skew case keeps individual and total injection within limits while retaining the relay OFF-state result.
-
-**Sources:** [Report 01, Slice 6](01-traceability-wcca-matrix.md) · [Report 02, Slice 6](02-eee-stress-derating-audit.md) · [brownout plot](../plots/sys02_brownout_seq.svg).
+**Trace:** `REQ-SAFE-SYS-02` (**PASS Relays / FLAG Skew**). Rev 2 changed the external I2C pull-ups to `5 × 10 kΩ` (`R_PULL = 2.0 kΩ` aggregate vs `1 kΩ`), cutting `SEQ6` aggregated `VDD_ESP` ESD current from `2.1820–2.74 mA` to **`1.2900 mA`** (`~0.26 mA/pin`, satisfying `< 1 mA/pin`). Because `PDB 3.3 V` and `VDD_ESP` still rise independently, keep `GPIO` clamping/sequencing verified in bring-up.
 
 ### ECO-10
 
-**Resolve `GAP-C-04` schematic and artifact cleanup**
+**Schematic & release artifact cleanup (`GAP-C-04`) — CLOSED IN SCHEMATIC / ARTIFACTS**
 
-**Trace:** `GAP-C-04` (**not a failed electrical test**). Resolve the dangling `ON_OFF_BTN` label, the six mismatched library symbols (`Q201–Q203`, `U301–U302`, `Q401`), and the stale BOM/ERC/safety artifacts identified in the gap register. Regenerate `PDB_MERGED_BOM_safety.csv`, `PDB_Final_BOM.pdf`, `PDB_MERGED-erc_safety.rpt`, and `PDB_Safety_Revision_Report.pdf` so they reflect the current schematic, including `J107–J110`.
+**Trace:** `GAP-C-04`. Rev 2 fixed `ON_OFF_BTN` and all 6 symbol mismatches (`PDB_MERGED-erc_safety.rpt`: **`0 errors, 0 warnings`**), and regenerated `PDB_MERGED_BOM_safety.csv`, `PDB_Final_BOM.pdf`, `PDB_Safety_Revision_Report.pdf`. Confirm final match at release tagging.
 
-**Close when:** the intended schematic cleanup is reviewed, ERC findings are resolved or dispositioned, and the regenerated deliverables match the released schematic.
-
-**Sources:** [GAP-C-04 requirements gap](../../docs/02-requirements/gaps.md) · [ESTOP_ONOFF schematic](../../circuits/PDB_MERGED/ESTOP_ONOFF.kicad_sch).
+---
 
 ## Additional findings and verification checks without a dedicated ECO ID
 
-### Additional INT01 C301
+### Additional INT01 C301/C308
 
-**C301 voltage exposure during FLT-01**
+**CONFIRMED FAIL: `C301` & `C308` (`35 V`) exposed to `53.3–54.6 V` during `FLT-01`**
 
-**Trace:** The EEE audit lists `C301` as a `470 µF, 35 V` capacitor and notes that the `54.6 V` buck-short condition exceeds its voltage rating, but the report does not include a measured `C301` terminal peak. Treat this as an unresolved exposure check, not as a measured capacitor failure. Add/confirm a node-level `C301` voltage measurement for the applicable `FLT-01` cases. If the peak exceeds the `28 V` derated limit (or the `35 V` absolute rating), review the protection boundary or capacitor rating.
+**Trace:** Added explicit node-level terminal probes (`v_c301_pk`, `v_c308_pk`) in `int01_19v_ovp` per the Rev 1 action. Both `470 µF 35 V` capacitors sit *upstream* of `Q301` and `Q303`, so when the OVP FETs turn OFF during a `54.6 V` buck short, `C301` and `C308` experience **`53.285 V` (`D301/D308 SMBJ22A` intact) to `54.600 V` (`D301/D308` open) — `156%` of `35 V` AMR (`195%` of `28 V` derated limit)**.
 
-**Close when:** the `C301` peak is recorded for the relevant fault cases and meets the approved derating limit, or the exposure is resolved and documented through design review.
-
-**Source:** [Report 02, Slice 1](02-eee-stress-derating-audit.md).
+**Close when:** `C301` and `C308` are upgraded to `>= 63 V` (`100 V` preferred for `80%` derating at `54.6 V`) or an upstream hard-short clamping/disconnect topology keeps terminal voltage `<= 28 V`.
 
 ### Additional INT02 FLT-09
 
-**Open ground and mux crosstalk**
+**Open ground and MUX crosstalk — CLOSED IN SPICE**
 
-**Trace:** `REQ-SAFE-SENS-03`, `FLT-09` (**FLAG**). With the ACS758 ground leg open, the reported pin reaches `3.9147 V`, above `3.60 V`. Investigate the mux/cross-channel path and protection behavior; do not assume ECO-04's two signal clamps close this separate case.
-
-**Close when:** the open-ground fault is rerun across relevant mux states and all affected pins remain within their limits.
-
-**Sources:** [Report 01, Slice 2](01-traceability-wcca-matrix.md) · [Report 02, Slice 2](02-eee-stress-derating-audit.md) · [INT02 fault metrics](../metrics/int02_flt.csv).
+Closed by the Rev 2 addition of `BAT54S` clamps `D105–D107`, `D203`, `D305`, `D307`, `D403`. SPICE open-ground `4.5 V` sensor faults now clamp cleanly at **`3.4998 V <= 3.60 V`** across all tested channels (`ACT_I`, `V19_I`, `V12_I`, down from `3.9147 V`).
 
 ### Additional INT02 FLT-04 R109
 
-**R109 pulse-stress check**
+**`R109` pulse-stress check — SPICE MEASURED & PASS (Verify Installed MPN)**
 
-**Trace:** Report 02's generated entry previously marked `R109` **PASS (pulse) / CHECK** with a `FLT-04` pulse-power figure, but the current INT02 harness does not record R109 terminal voltage, current, or pulse duration, and no installed part MPN/pulse-rating source is linked. Treat the prior pulse value and PASS assertion as unverified; keep this item open. The existing harness only records pin voltage and ESD current for `FLT-04`.
-
-**Close when:** the `FLT-04` waveform is matched to the specific resistor's pulse/working-voltage limits and the check is documented as pass or escalated to a design action.
-
-**Source:** [Report 02, Slice 2](02-eee-stress-derating-audit.md).
+Added `v_r109_pk_v` and `p_r109_pk_w` extraction to `int02_adc_estop_clamps`. Under `FLT-04` (`54.6 -> 94 V`, `10 ms` surge), `R109` (`200 kΩ 0805`) sees **`91.40 V` (`60.9%` of `150 V` AMR)** and **`0.04177 W` (`33.4%` of `0.125 W` rated)**. Confirm the installed BOM `0805` MPN working/single-pulse rating meets `>= 91.4 V` for `10 ms` before final sign-off.
 
 ### Additional INT04
 
-**`F501` output drop and PTC coordination**
+**`F501` output drop at `500 mA` & `U501` thermal path — STILL OPEN**
 
-**Trace:** `REQ-FUNC-3V3-01` (**PASS with FLAG**). At the specified `500 mA` step, the reported post-`F501` output is `3.1235 V`, below the stated `3.20 V` lower window. The report labels this a flag, not a failed requirement. The reported PTC clearing time is `0.56–4.24 s`. Confirm whether `500 mA` is a required load or only a stress case. If required, review the protection/distribution so the rail meets its limit without bypassing protection and assess clearing with manufacturer data. If it is not required, resolve the requirement/test envelope through the normal review process. Keep the separate `REQ-SAFE-3V3-02` / `FLT-05` crowbar failure under ECO-05.
-
-**U501 thermal path:** Report 02 estimates `0.851 W` dissipation at `5.2 V`, `500 mA`, and `85 °C` and calls for PCB tab copper with thermal resistance `<=29 °C/W`; the prior audit text cited a `~100 mA` PDB draw, but no board load budget is linked here to confirm that figure. If `500 mA` is a required operating/stress point, include that thermal path in the design review and verify it. If it is not required, document the approved load envelope rather than treating the stress case as a board operating requirement.
-
-Report 03 §2 step 1 describes the idle bring-up check only; it does not define a `500 mA` bench procedure. If that load is required, define and approve the applicable hardware test before running it.
-
-**Close when:** the load envelope is approved; if `500 mA` is required, the rail meets its voltage window, PTC coordination is assessed against manufacturer data, and U501 thermal limits are met; otherwise the requirement/test envelope is formally resolved. The separate crowbar fault closes under ECO-05.
-
-**Sources:** [Report 01, Slice 4](01-traceability-wcca-matrix.md) · [Report 02, Slice 4](02-eee-stress-derating-audit.md) · [Report 03, §2 step 1 — idle check only](03-hil-bench-bringup-protocol.md) · [load-step plot](../plots/int04_ldo_load_step.svg).
+Unchanged in Rev 2 (`F501 = WT-1206-050`): `500 mA` step drops `3V3_OUT` to **`3.1235 V < 3.20 V`**; `U501` (`0.851 W` at `5.2 V / 500 mA`) requires `<= 29 °C/W` copper tab thermal path at `85 °C`. Confirm board 3.3 V operating load budget (`<= 300 mA` meets `>= 3.20 V`) and verify PCB copper pour on `U501`.
 
 ### Additional INT05
 
-**EOL input-filter peaking**
+**EOL input-filter peaking — CLOSED IN SPICE**
 
-**Trace:** `REQ-FUNC-48V-02`, `REQ-SAFE-48V-03` (**FLAG / FAIL**). The EOL dry-out case peaks at `3.4678 dB` around `75 kHz`, above the `<3 dB` criterion; the low-ESR case also reports `ζ=0.44`. Review damping across the stated inductance range and EOL capacitor assumptions.
+Rev 2 added RC damper `R112` (`0.22 Ω 7 W` WWR) + `C116` (`47 µF 100 V`) and arm capacitors `C117–C123`. In Rev 2 SPICE (`int05_ac_impedance.svg`), EOL dry-out peaking dropped from **`3.4678 dB` (Rev 1 FAIL) to `-0.0001 dB` (PASS)**, and low-ESR damping ratio improved from `ζ = 0.44` to **`ζ = 0.51` (`1.086 dB < 3 dB`)**.
 
-**Close when:** re-analysis meets the peaking/damping criteria across applicable corners, and DC, transient, and thermal effects of any filter change are reviewed before hardware acceptance.
-
-**Sources:** [Report 01, Slice 5](01-traceability-wcca-matrix.md) · [Report 02, Slice 5](02-eee-stress-derating-audit.md) · [impedance plot](../plots/int05_ac_impedance.svg).
+---
 
 ## ECO workflow
 
@@ -214,18 +195,18 @@ Use the tagged baseline as the reference for every ECO and release review. Regen
 git tag --list --sort=-v:refname
 
 # Release vs release (metrics and reports only)
-git diff --stat v1.0.0..v2.0.0 -- results/metrics/ results/reports/
-git diff v1.0.0..v2.0.0 -- results/metrics/ results/reports/
+git diff --stat v1.0.2..v2.0.0 -- results/metrics/ results/reports/
+git diff v1.0.2..v2.0.0 -- results/metrics/ results/reports/
 
 # ECO branch vs the last release
-git diff --stat v1.0.0..eco/19v-ovp -- results/metrics/ results/reports/
+git diff --stat v1.0.2..eco/19v-ovp -- results/metrics/ results/reports/
 
 # One file, or word-level for CSV readability
-git diff v1.0.0..eco/19v-ovp -- results/metrics/int01_flt.csv
-git diff --word-diff v1.0.0..eco/19v-ovp -- results/metrics/int01_flt.csv
+git diff v1.0.2..eco/19v-ovp -- results/metrics/int01_flt.csv
+git diff --word-diff v1.0.2..eco/19v-ovp -- results/metrics/int01_flt.csv
 
 # Inspect a file at a tag without checking it out
-git show v1.0.0:results/metrics/int01_flt.csv
+git show v1.0.2:results/metrics/int01_flt.csv
 ```
 
 `A..B` compares the two trees directly; `A...B` compares from the merge base and is the usual choice when reviewing a branch. `results/raw/` is ignored, so these diffs cover tracked metrics and reports only.
@@ -233,8 +214,8 @@ git show v1.0.0:results/metrics/int01_flt.csv
 **GitHub:**
 
 - `/tags` and `/releases` list the tagged points.
-- `/compare/v1.0.0...eco/19v-ovp` opens a branch comparison; `/compare/v1.0.0...v2.0.0` compares releases.
-- Browse a tagged file at `/blob/v1.0.0/results/metrics/int01_flt.csv`.
+- `/compare/v1.0.2...eco/19v-ovp` opens a branch comparison; `/compare/v1.0.2...v2.0.0` compares releases.
+- Browse a tagged file at `/blob/v1.0.2/results/metrics/int01_flt.csv`.
 - The compare view can filter by path. For large CSVs, download both revisions and use a CSV-aware diff.
 
 Record the comparison link in the ECO entry when closure is signed off.

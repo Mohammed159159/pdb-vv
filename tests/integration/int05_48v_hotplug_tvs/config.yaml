@@ -1,4 +1,4 @@
-# CIR-INT05: 48V Hot-Plug, LC Damping & SMCJ58A TVS Clamping Configuration
+# CIR-INT05: 48V Hot-Plug, LC Damping & SMCJ58A TVS Clamping Configuration (Rev 2)
 target: int05_48v_hotplug_tvs
 scope: integration
 subckt_name: INT05_48V_HOTPLUG_TVS
@@ -13,6 +13,11 @@ ports:
 esr_caps:
   C103: "50m"
   C109: "50m"
+  C116: "100m"
+  C117: "50m"
+  C118: "50m"
+  C119: "50m"
+  C121: "50m"
 
 fuse_resistances:
   U104: "0.1m"
@@ -50,12 +55,12 @@ device_rewrites:
     prefix: D
 
 analytical:
-  c_tot_uf: 959.0
-  f_res_250nh_hz: 10283.0
-  r0_250nh_mohm: 16.148
-  zeta_nom_250nh: 1.548
-  zeta_lowesr_500nh: 0.438
-  p_r111_54v6: 0.12576
+  c_tot_uf: 2895.4
+  f_res_250nh_hz: 5915.4
+  r0_250nh_mohm: 9.292
+  zeta_nom_250nh: 1.79
+  zeta_lowesr_500nh: 0.45
+  p_r111_54v6: 0.08384
   i_d103_54v6_ua: 0.546
   w_l_60a_500nh_mj: 0.900
   w_l_32a_5uh_mj: 2.560

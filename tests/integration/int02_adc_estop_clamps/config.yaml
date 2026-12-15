@@ -35,6 +35,55 @@ device_rewrites:
     prefix: X
     params:
       vf_err: "0"
+  D105:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  D202:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  D203:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  D304:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  D305:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  D306:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
+  D403:
+    num_nodes: 3
+    pin_order: [0, 1, 2]
+    wrapper: BAT54S_TOL
+    prefix: X
+    params:
+      vf_err: "0"
   TH101:
     num_nodes: 2
     pin_order: [0, 1]
@@ -59,7 +108,7 @@ analytical:
   gain_estop_ok: 0.232558
   v_ntc_25c: 1.6500
   v_ntc_85c: 0.3235
-  p_r111_54v6: 0.1258
+  p_r111_54v6: 0.08384
   fc_bus_v: 167.11
   fc_act_i: 31.83
   fc_v12_i: 2387.32

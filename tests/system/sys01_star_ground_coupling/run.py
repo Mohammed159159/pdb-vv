@@ -20,6 +20,7 @@ def _common_includes() -> str:
 .include "models/vendor/BC557B.lib"
 .include "models/vendor/MM1Z12.lib"
 .include "models/vendor/SMBJ20A.lib"
+.include "models/vendor/SMBJ22A.lib"
 .include "models/vendor/PN2222A.lib"
 .include "models/vendor/2N7002.lib"
 .include "models/vendor/1_5KE15A.lib"
@@ -31,6 +32,7 @@ def _common_includes() -> str:
 .include "models/wrappers/bjt_npn_tol.sub"
 .include "models/wrappers/nmos_tol.sub"
 .include "models/wrappers/zener_tol.sub"
+.include "models/wrappers/scr_tol.sub"
 .include "sim/stimuli/adc_pin_esd.inc"
 .include "sim/dut/int01_19v_ovp.sub"
 .include "sim/dut/int03_relay_drivers.sub\""""
@@ -67,13 +69,14 @@ R_nt101 N_NT N_GPWR_PASS 5m
 V_bounce N_GPWR_PASS GNDPWR PULSE(0 {-dv_amp} 50u 5u 5u {pw_us}u 10m)
 
 * Power rails referenced to GNDPWR (as on PDB)
-V_19v N_19V_BUS GNDPWR DC 19.0
+V_19v_jet N_19V_JET_BUS GNDPWR DC 19.0
+V_19v_pd N_19V5_PD_BUS GNDPWR DC 19.5
 V_12v N_12V_BUCK GNDPWR DC 12.0
 V_5v N_5V_RAIL GNDPWR DC 5.0
 V_vdd VDD_ESP GNDA DC 3.3
 
 * DUTs coupled via shared GNDPWR & GNDA
-X_int01 N_19V_BUS N_19V_JET N_19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA INT01_19V_OVP
+X_int01 N_19V_JET_BUS N_19V5_PD_BUS N_19V_JET N_19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA INT01_19V_OVP
 R_jet N_19V_JET GNDPWR 6.33
 R_pd N_19V_PD GNDPWR 5.59
 X_esd_pwrok JET_PWR_OK VDD_ESP GNDA ADC_PIN_ESD
@@ -143,12 +146,13 @@ V_am_nt101 N_NT2 GNDA DC 0
 * 60 A arm stall return pulse injected into GNDPWR (10 us rise/fall, 100 us width)
 I_60a 0 GNDPWR PULSE(0 60.0 50u 10u 10u 100u 1m)
 
-V_19v N_19V_BUS GNDPWR DC 19.0
+V_19v_jet N_19V_JET_BUS GNDPWR DC 19.0
+V_19v_pd N_19V5_PD_BUS GNDPWR DC 19.5
 V_12v N_12V_BUCK GNDPWR DC 12.0
 V_5v N_5V_RAIL GNDPWR DC 5.0
 V_vdd VDD_ESP GNDA DC 3.3
 
-X_int01 N_19V_BUS N_19V_JET N_19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA INT01_19V_OVP
+X_int01 N_19V_JET_BUS N_19V5_PD_BUS N_19V_JET N_19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA INT01_19V_OVP
 R_jet N_19V_JET GNDPWR 6.33
 R_pd N_19V_PD GNDPWR 5.59
 X_esd_pwrok JET_PWR_OK VDD_ESP GNDA ADC_PIN_ESD

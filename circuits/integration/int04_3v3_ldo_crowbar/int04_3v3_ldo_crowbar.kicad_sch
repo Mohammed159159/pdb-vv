@@ -1054,9 +1054,584 @@
 			)
 			(embedded_fonts no)
 		)
+
+		(symbol "Reference_Voltage:TL431LP"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -2.54 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TL431LP"
+				(at 0 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+				(at 0 -4.826 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/ds/symlink/tl431.pdf"
+				(at 0.508 -7.112 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Shunt Regulator, TO-92"
+				(at 0 -8.89 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "diode device regulator shunt"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "TO*92*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "TL431LP_0_1"
+				(polyline
+					(pts
+						(xy -1.27 0) (xy 0 0) (xy 1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.762 -0.762) (xy -0.762 0.762) (xy 0.762 0) (xy -0.762 -0.762)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 -0.762) (xy 0.762 -0.762) (xy 0.762 0.762) (xy 0.762 0.762)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "TL431LP_1_1"
+				(pin passive line
+					(at -2.54 0 0)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 2.54 270)
+					(length 2.54)
+					(name "REF"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 0 180)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_BJT:BC557"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "BC557"
+				(at 5.08 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+				(at 5.08 -1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "https://www.onsemi.com/pub/Collateral/BC556BTA-D.pdf"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Description" "0.1A Ic, 45V Vce, PNP Small Signal Transistor, TO-92"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Sim.Device" "PNP"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Sim.Pins" "1=C 2=B 3=E"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "PNP Transistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "TO?92*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "BC557_0_1"
+				(polyline
+					(pts
+						(xy -2.54 0) (xy 0.635 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 1.905) (xy 0.635 -1.905)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 0.635) (xy 2.54 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 -0.635) (xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.27 0)
+					(radius 2.8194)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 -1.778) (xy 1.778 -2.286) (xy 1.27 -1.27) (xy 2.286 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+			)
+			(symbol "BC557_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "E"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Triac_Thyristor:TIC106"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "Q"
+				(at 2.54 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "TIC106"
+				(at 2.54 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_THT:TO-220-3_Vertical"
+				(at 2.54 -1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "http://pdf.datasheetcatalog.com/datasheet/PowerInnovations/mXyzrtvs.pdf"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Description" "5A Ion, 400-800V Voff, Silicon Controlled Rectifier (Thyristor), TO-220"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "thyristor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "TO?220*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "TIC106_0_1"
+				(polyline
+					(pts
+						(xy -1.27 1.27) (xy 1.27 1.27) (xy 0 -1.27) (xy -1.27 1.27)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 -1.27) (xy 1.27 -1.27)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 -2.54) (xy -0.635 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -2.54) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "TIC106_1_1"
+				(pin input line
+					(at -3.81 -2.54 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
 	(symbol
-		(lib_id "Device:C_Polarized")
+		(lib_id "Device:C")
 		(at 50.80 50.80 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -1064,7 +1639,7 @@
 		(on_board yes)
 		(uuid "5a308794-1dc8-4bc4-8a91-952f3618fe4a")
 		(property "Reference" "C501" (at 54.30 49.30 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "10uF" (at 54.30 52.30 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "10uF 50V X7R" (at 54.30 52.30 0) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "1fb8fdf3-e9bb-4e0e-b2ba-01022b9b61ba"))
 		(pin "2" (uuid "5276ac3a-c0f2-45a6-805b-2587691f860c"))
 		(instances (project "" (path "/" (reference "C501") (unit 1))))
@@ -1123,7 +1698,7 @@
 		(on_board yes)
 		(uuid "2cf61813-9f77-44f2-bbd1-54e87e73c9bb")
 		(property "Reference" "C503" (at 155.90 49.30 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "22uF" (at 155.90 52.30 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "22uF 16V Al-Elec" (at 155.90 52.30 0) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "bfed5f00-1abf-4d07-b6d0-368da850eea7"))
 		(pin "2" (uuid "bbcd71cc-4436-4ce2-92e0-76a9a926fe4c"))
 		(instances (project "" (path "/" (reference "C503") (unit 1))))
@@ -1159,7 +1734,7 @@
 		(on_board yes)
 		(uuid "24792255-633a-4799-b33b-8fcd83835875")
 		(property "Reference" "F501" (at 219.40 49.30 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "0.5A PTC" (at 219.40 52.30 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "WT-1206-050 0.5A" (at 219.40 52.30 0) (effects (font (size 1.27 1.27))))
 		(property "Sim.Device" "R" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Sim.Pins" "1=1 2=2" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "1" (uuid "4f15b493-b99b-42a4-86d6-4dc021704d72"))
@@ -1170,26 +1745,6 @@
 	(global_label "V_LDO_OUT" (shape bidirectional) (at 209.55 50.80 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "06bf00c6-9487-41b2-b303-e4c79fc823b1"))
 	(wire (pts (xy 219.71 50.80) (xy 222.25 50.80)) (stroke (width 0) (type default)) (uuid "29d80ad8-cd51-49e7-aa8c-100d7dbe8337"))
 	(global_label "V3V3_OUT" (shape bidirectional) (at 222.25 50.80 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "187b89d6-61b8-4d13-9a1c-b67a93c17fda"))
-	(symbol
-		(lib_id "Device:D_Zener")
-		(at 254.00 50.80 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(uuid "a0bea5e2-47ef-41a9-9d2f-ed6fcbfa64d9")
-		(property "Reference" "D501" (at 257.50 49.30 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "1N4730A" (at 257.50 52.30 0) (effects (font (size 1.27 1.27))))
-		(property "Sim.Device" "SUBCKT" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Sim.Pins" "1=1 2=2" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "7e2f49ed-1359-4579-b3a1-e039a8c7e219"))
-		(pin "2" (uuid "e604b669-ac36-4431-b636-3bf8991c59f3"))
-		(instances (project "" (path "/" (reference "D501") (unit 1))))
-	)
-	(wire (pts (xy 250.19 50.80) (xy 247.65 50.80)) (stroke (width 0) (type default)) (uuid "9bbeee81-ba4f-4464-ada8-57244578ac15"))
-	(global_label "V3V3_OUT" (shape bidirectional) (at 247.65 50.80 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "b01981a4-4597-491d-ae5d-b41a5beb30ac"))
-	(wire (pts (xy 257.81 50.80) (xy 260.35 50.80)) (stroke (width 0) (type default)) (uuid "b89cd66b-880a-4269-9f48-9ec931309a6a"))
-	(global_label "GNDA" (shape bidirectional) (at 260.35 50.80 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "dd5bf492-dca7-4b3e-afc4-61bf9d2447bf"))
 	(symbol
 		(lib_id "Device:R")
 		(at 50.80 88.90 90)
@@ -1237,7 +1792,7 @@
 		(on_board yes)
 		(uuid "77cdaa36-ef77-40ee-a512-80cd7d657caa")
 		(property "Reference" "R_PULL" (at 143.20 87.40 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "1.175k" (at 143.20 90.40 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "2.0k" (at 143.20 90.40 0) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "e64767f7-c090-4dd2-94bc-b2790401d56d"))
 		(pin "2" (uuid "2ea0d63a-11d3-4eb2-aadf-214275a4bf70"))
 		(instances (project "" (path "/" (reference "R_PULL") (unit 1))))
@@ -1246,6 +1801,183 @@
 	(global_label "V3V3_OUT" (shape bidirectional) (at 133.35 88.90 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f1a29720-a203-4cd8-808c-5e7897293a6f"))
 	(wire (pts (xy 143.51 88.90) (xy 146.05 88.90)) (stroke (width 0) (type default)) (uuid "0f813795-dba0-4736-8be4-a0b0a7344ae9"))
 	(global_label "GPIO_PULLUPS" (shape bidirectional) (at 146.05 88.90 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a12a9554-aeff-4676-ada5-e4a562a8f10d"))
+	(symbol
+		(lib_id "Device:R")
+		(at 50.80 127.00 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "0583b6b7-0ff9-52ca-8126-09979de43126")
+		(property "Reference" "R502" (at 54.30 125.50 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "4.7k 1%" (at 54.30 128.50 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "a8ee6374-e629-5d62-8729-afb25c26d761"))
+		(pin "2" (uuid "d5f845e4-2e29-561c-80bf-31d5c8ff7cfb"))
+		(instances (project "" (path "/" (reference "R502") (unit 1))))
+	)
+	(wire (pts (xy 50.80 123.19) (xy 50.80 120.65)) (stroke (width 0) (type default)) (uuid "5eddc080-6282-51a9-b418-c621be13c52f"))
+	(global_label "V3V3_OUT" (shape bidirectional) (at 50.80 120.65 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "2f817251-d9de-5f25-b7a8-27162fb24b21"))
+	(wire (pts (xy 50.80 130.81) (xy 50.80 133.35)) (stroke (width 0) (type default)) (uuid "2760d0a9-ec65-5452-8cf4-02701a4207ce"))
+	(global_label "CROWBAR_SENSE" (shape bidirectional) (at 50.80 133.35 270) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1bab12c2-0be5-560b-8d3b-3c17c9689afc"))
+	(symbol
+		(lib_id "Device:R")
+		(at 50.80 152.40 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "2701d6f7-a2fd-5bf3-80a3-757dbed60431")
+		(property "Reference" "R503" (at 54.30 150.90 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "10k 1%" (at 54.30 153.90 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "156eded1-7749-54a7-a218-c530241cff3d"))
+		(pin "2" (uuid "c54ed259-f830-514b-a561-7171a860d222"))
+		(instances (project "" (path "/" (reference "R503") (unit 1))))
+	)
+	(wire (pts (xy 50.80 148.59) (xy 50.80 146.05)) (stroke (width 0) (type default)) (uuid "d67c30cd-3070-563a-8fb1-ae3e079640f1"))
+	(global_label "CROWBAR_SENSE" (shape bidirectional) (at 50.80 146.05 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d5da3702-39f7-583b-ae8a-35fe947769d9"))
+	(wire (pts (xy 50.80 156.21) (xy 50.80 158.75)) (stroke (width 0) (type default)) (uuid "21f37744-a1ea-540c-ab31-0c11e97d2d91"))
+	(global_label "GNDA" (shape bidirectional) (at 50.80 158.75 270) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a6fcec5e-4c01-57ab-89d6-2cabe8636688"))
+	(symbol
+		(lib_id "Reference_Voltage:TL431LP")
+		(at 101.60 139.70 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "68584345-8406-56a5-a4fe-e0329d628b70")
+		(property "Reference" "U502" (at 105.60 135.70 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "TL431" (at 105.60 137.70 0) (effects (font (size 1.27 1.27))))
+		(property "Sim.Device" "SUBCKT" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Sim.Pins" "1=1 2=2 3=3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "95372d9e-2cf2-5ce1-b54d-e82a823af786"))
+		(pin "2" (uuid "31c9f727-8920-507d-adcf-4b170bf66c11"))
+		(pin "3" (uuid "ed00dba9-9a0d-5285-bf5d-e114213c8e79"))
+		(instances (project "" (path "/" (reference "U502") (unit 1))))
+	)
+	(wire (pts (xy 101.60 137.16) (xy 101.60 134.62)) (stroke (width 0) (type default)) (uuid "e07914b2-0e72-59e8-9145-2d48c936a703"))
+	(global_label "CROWBAR_SENSE" (shape bidirectional) (at 101.60 134.62 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "013e8430-6e5f-591c-98b3-8c16671ae4ef"))
+	(wire (pts (xy 99.06 139.70) (xy 96.52 139.70)) (stroke (width 0) (type default)) (uuid "2713b48c-321c-566e-b40b-9e8da380224e"))
+	(global_label "GNDA" (shape bidirectional) (at 96.52 139.70 180) (effects (font (size 1.27 1.27)) (justify left)) (uuid "0109bdc6-3196-5ed5-96da-d4f8458ec5c6"))
+	(wire (pts (xy 104.14 139.70) (xy 106.68 139.70)) (stroke (width 0) (type default)) (uuid "5882eaaa-e0fb-5620-9a54-4ea579119290"))
+	(global_label "CROWBAR_K" (shape bidirectional) (at 106.68 139.70 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "13bbff4b-5fe7-5466-b3c5-fefcd55eb898"))
+	(symbol
+		(lib_id "Device:R")
+		(at 139.70 139.70 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "c5cb45d1-f5f0-5f01-aeda-79e003688147")
+		(property "Reference" "R504" (at 143.20 138.20 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "470" (at 143.20 141.20 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "08a78781-910c-5aff-9ff8-3cd46b4d71b5"))
+		(pin "2" (uuid "15e35c48-dc29-5d6a-80dd-a34f5d8008b6"))
+		(instances (project "" (path "/" (reference "R504") (unit 1))))
+	)
+	(wire (pts (xy 135.89 139.70) (xy 133.35 139.70)) (stroke (width 0) (type default)) (uuid "e5995f34-82c9-5189-83e6-840954b8c3f1"))
+	(global_label "CROWBAR_K" (shape bidirectional) (at 133.35 139.70 180) (effects (font (size 1.27 1.27)) (justify left)) (uuid "5a3ceed0-0b19-5513-931b-77c3649a5d18"))
+	(wire (pts (xy 143.51 139.70) (xy 146.05 139.70)) (stroke (width 0) (type default)) (uuid "9d902014-8928-514f-b959-8645ee7a312e"))
+	(global_label "CROWBAR_BASE" (shape bidirectional) (at 146.05 139.70 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "91a9c09f-0c23-587e-a109-da9581c45643"))
+	(symbol
+		(lib_id "Device:R")
+		(at 165.10 127.00 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "4d937271-c115-579d-bbcc-fecff31d5aeb")
+		(property "Reference" "R505" (at 168.60 125.50 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "10k" (at 168.60 128.50 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "d6f31b9a-3961-5bfb-892a-a005627841bb"))
+		(pin "2" (uuid "92f58258-3031-515d-bb88-325c03e28ea8"))
+		(instances (project "" (path "/" (reference "R505") (unit 1))))
+	)
+	(wire (pts (xy 165.10 123.19) (xy 165.10 120.65)) (stroke (width 0) (type default)) (uuid "adc4e6fb-e8ee-5a07-9d28-f5b9a3033cc4"))
+	(global_label "V3V3_OUT" (shape bidirectional) (at 165.10 120.65 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "f3c13d84-8349-5bbd-ab3e-f7e0fe02ec5a"))
+	(wire (pts (xy 165.10 130.81) (xy 165.10 133.35)) (stroke (width 0) (type default)) (uuid "f0370633-2dd3-56fa-b334-4b428b4594fd"))
+	(global_label "CROWBAR_BASE" (shape bidirectional) (at 165.10 133.35 270) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7c29920b-3b85-57c5-bf0d-fba7d9496147"))
+	(symbol
+		(lib_id "Transistor_BJT:BC557")
+		(at 203.20 139.70 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "61198057-2d17-5eba-bcee-55480f2724ca")
+		(property "Reference" "Q502" (at 207.20 135.70 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "BC557" (at 207.20 137.70 0) (effects (font (size 1.27 1.27))))
+		(property "Sim.Device" "SUBCKT" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Sim.Pins" "1=1 2=2 3=3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "174c7cec-1467-5aea-9bfa-b6550d34e9fc"))
+		(pin "2" (uuid "2a5af60a-a7fd-5a6f-97a8-9b76564600d3"))
+		(pin "3" (uuid "44e4b475-e4a7-5641-9f21-d824753efbcc"))
+		(instances (project "" (path "/" (reference "Q502") (unit 1))))
+	)
+	(wire (pts (xy 205.74 134.62) (xy 205.74 132.08)) (stroke (width 0) (type default)) (uuid "5273685d-6f7f-502d-ac19-8dde518d2626"))
+	(global_label "CROWBAR_DRV" (shape bidirectional) (at 205.74 132.08 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "dee00334-e5d7-54d3-b682-b4c960b93dc8"))
+	(wire (pts (xy 198.12 139.70) (xy 195.58 139.70)) (stroke (width 0) (type default)) (uuid "98a30425-b25f-5bca-929c-73116d79df7b"))
+	(global_label "CROWBAR_BASE" (shape bidirectional) (at 195.58 139.70 180) (effects (font (size 1.27 1.27)) (justify left)) (uuid "03fc96cb-c8bf-54aa-961f-3e6a381da15c"))
+	(wire (pts (xy 205.74 144.78) (xy 205.74 147.32)) (stroke (width 0) (type default)) (uuid "68ba5b16-0fb4-501e-b922-0d8a29c8f5d1"))
+	(global_label "V3V3_OUT" (shape bidirectional) (at 205.74 147.32 270) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3d5516c3-2ea9-5016-8e56-01bc50c7dce1"))
+	(symbol
+		(lib_id "Device:R")
+		(at 241.30 139.70 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "c48caaaf-d1dd-53bb-9dca-c01d5915bcba")
+		(property "Reference" "R506" (at 244.80 138.20 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "100" (at 244.80 141.20 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "9e081a79-d9e5-50ea-b9d3-1f98b479e6a2"))
+		(pin "2" (uuid "b4384cb0-16f8-5bef-9272-f9bd5271604f"))
+		(instances (project "" (path "/" (reference "R506") (unit 1))))
+	)
+	(wire (pts (xy 237.49 139.70) (xy 234.95 139.70)) (stroke (width 0) (type default)) (uuid "4bb32c9b-656e-5848-b5c4-2ca2f976fd89"))
+	(global_label "CROWBAR_DRV" (shape bidirectional) (at 234.95 139.70 180) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3486ee45-dac0-58a5-a552-021f0e3f1f42"))
+	(wire (pts (xy 245.11 139.70) (xy 247.65 139.70)) (stroke (width 0) (type default)) (uuid "4ad9818b-9b7c-51e7-9970-df39e963ab8d"))
+	(global_label "CROWBAR_GATE" (shape bidirectional) (at 247.65 139.70 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "8559012d-5c1e-5cc0-a02a-c4a3cc7ed42e"))
+	(symbol
+		(lib_id "Device:R")
+		(at 266.70 152.40 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "ec3daae5-2c87-57f4-bc75-f5c53add84ca")
+		(property "Reference" "R507" (at 270.20 150.90 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "1k" (at 270.20 153.90 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "17a0da73-8ef9-5649-b0c2-44bef3a1d2d5"))
+		(pin "2" (uuid "e2550f6c-839b-590d-b088-7f6b3526a6ec"))
+		(instances (project "" (path "/" (reference "R507") (unit 1))))
+	)
+	(wire (pts (xy 266.70 148.59) (xy 266.70 146.05)) (stroke (width 0) (type default)) (uuid "1c3a7b8a-d63e-5041-8d26-0762300929b8"))
+	(global_label "CROWBAR_GATE" (shape bidirectional) (at 266.70 146.05 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "9a27a608-b73f-50f8-95e3-96ba46c096c3"))
+	(wire (pts (xy 266.70 156.21) (xy 266.70 158.75)) (stroke (width 0) (type default)) (uuid "2d808398-7f23-5bc6-b7e2-59c3afb0f3a7"))
+	(global_label "GNDA" (shape bidirectional) (at 266.70 158.75 270) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d17c7161-0895-5faa-aca6-23f1f883ccda"))
+	(symbol
+		(lib_id "Triac_Thyristor:TIC106")
+		(at 304.80 139.70 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(uuid "958417e2-68a8-5323-a29c-a69d7308787a")
+		(property "Reference" "Q501" (at 308.80 135.70 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "BT151-600R" (at 308.80 137.70 0) (effects (font (size 1.27 1.27))))
+		(property "Sim.Device" "SUBCKT" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Sim.Pins" "1=1 2=2 3=3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "e62bd534-d3b9-5ca3-9713-35e5bfe43791"))
+		(pin "2" (uuid "fa12cd14-7b65-54b2-9504-2f832303cb74"))
+		(pin "3" (uuid "09102229-d68f-5fd0-b60d-2fb3d6b484db"))
+		(instances (project "" (path "/" (reference "Q501") (unit 1))))
+	)
+	(wire (pts (xy 304.80 143.51) (xy 304.80 146.05)) (stroke (width 0) (type default)) (uuid "10b535ac-b24e-56b4-a8f0-7fc94ebf08bd"))
+	(global_label "GNDA" (shape bidirectional) (at 304.80 146.05 270) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6599a36c-a8d0-5b8a-86c5-5c26ae2e8240"))
+	(wire (pts (xy 304.80 135.89) (xy 304.80 133.35)) (stroke (width 0) (type default)) (uuid "acddce64-5b8d-5eb4-af04-2507e5575329"))
+	(global_label "V3V3_OUT" (shape bidirectional) (at 304.80 133.35 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d6b3f9c2-84a4-5388-8a3e-09b0796b677d"))
+	(wire (pts (xy 300.99 142.24) (xy 298.45 142.24)) (stroke (width 0) (type default)) (uuid "94432b4f-81db-5e8f-8271-4ee6de0e3549"))
+	(global_label "CROWBAR_GATE" (shape bidirectional) (at 298.45 142.24 180) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d74d7949-9fbe-5a1a-9bc8-ce61764252ed"))
 	(sheet_instances
 		(path "/" (page "1"))
 	)

@@ -1,6 +1,6 @@
-# `CIR-INT04` — 3.3 V LDO Stability & 5 V Crowbar (`int04_3v3_ldo_crowbar`)
+# `CIR-INT04` — 3.3 V LDO Stability & Active SCR Crowbar (`int04_3v3_ldo_crowbar`)
 
-Extracted from `circuits/PDB_MERGED/3V3_RAIL.kicad_sch` (`U501`, `C501–C504`, `F501`, `D501`, `R501`, `LED501`) plus the cross-sheet 3.3 V pull-up network (`R104/R105` I2C `4.7k` on Sheet 2, `R130` NTC `10k` on Sheet 2, `R237` NTC `10k` on Sheet 3, `R215` `ON_OFF_BTN` `10k` on Sheet 4) into isolated DUT `.subckt INT04_3V3_LDO_CROWBAR`.
+Extracted from `circuits/PDB_MERGED/3V3_Rail.kicad_sch` (Rev 2, 2026-12-15: `U501`, `C501=10uF 50V X7R`, `C502`, `C503=22uF 16V Al-Elec`, `C504`, `F501=WT-1206-050 0.5A`, `R501`, `LED501`, and active SCR crowbar `Q501 BT151-600R`, `U502 TL431`, `Q502 BC557`, `R502–R507`) plus the cross-sheet 3.3 V pull-up network (`R104/R105` I2C `10k` on Sheet 2, `R130` NTC `10k` on Sheet 2, `R237` NTC `10k` on Sheet 3, `R215` `ON_OFF_BTN` `10k` on Sheet 4 $\to R_{\text{pull}} = 2.0\text{ k}\Omega$) into isolated DUT `.subckt INT04_3V3_LDO_CROWBAR`.
 
 ## 1. Stage-1 Closed-Form Analytical Baseline (`25 °C` Nominal)
 

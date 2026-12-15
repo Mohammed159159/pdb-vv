@@ -16,7 +16,7 @@ FALLBACK_KICAD_CLI = Path(
 )
 
 _VAL_TOKEN_RE = re.compile(
-    r"^([0-9]+(?:\.[0-9]+)?)\s*([pnuµmkMgG]?)(?:[FfHhVvAa]|ohm|ohms|Ω)?\b",
+    r"^([0-9]+(?:\.[0-9]+)?)\s*([pnuµmkMgG]?)(?:[FfHhVvAaRr]|ohm|ohms|Ω)?\b",
     re.IGNORECASE,
 )
 

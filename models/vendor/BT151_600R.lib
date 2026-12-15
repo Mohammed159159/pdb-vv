@@ -1,0 +1,24 @@
+* BT151-600R Datasheet-Calibrated SCR Macromodel
+* Reference: WeEn / NXP BT151-600R (VDRM=600V, IT(RMS)=12A, ITSM=100A, I2t=50A2s, IGT<=15mA typ 2-5mA, VGT<=1.5V, IH~7-20mA, VT<=1.75V@23A)
+* Terminals: A (Anode), G (Gate), K (Cathode)
+* KiCad BT151-600R pinout: 1=K, 2=A, 3=G -> map [2, 3, 1] (0-indexed: [1, 2, 0]) to A G K
+.SUBCKT BT151_600R A G K
+* Gate-cathode junction and shunt resistor (triggers around I_G ~ 3.5 mA, V_GT ~ 0.7-1.0 V, temp-independent current threshold)
+V_g_am G N_g0 DC 0
+R_g N_g0 N_g 5
+D_gk N_g K D_SCR_GK
+R_gk N_g K 180
+.MODEL D_SCR_GK D (IS=1e-12 N=1.2 RS=2 CJO=30p)
+
+* Off-state leakage & anode-cathode current sense
+R_ak A K 10Meg
+V_am A A1 DC 0
+D_ak A1 A2 D_SCR_PWR
+.MODEL D_SCR_PWR D (IS=2e-11 N=1.15 RS=0.015 CJO=50p)
+B_sw A2 K I = { v(A2, K) * (1e-8 + 60.0 * 0.5 * (1.0 + tanh((v(N_L, K) - 0.5) / 0.05))) }
+
+* Latch memory node (time > 1n prevents Newton iter-1 DC overshoot false-latching at .op while preserving full .tran latching for I_A > I_H)
+R_L N_L K 1k
+C_L N_L K 500p
+B_trig K N_L I = { 1m * 0.5 * (1.0 + tanh((i(V_g_am) - 3.5m) / 0.5m)) + (time > 1n ? 1.5m : 0.0) * 0.5 * (1.0 + tanh((v(N_L, K) - 0.45) / 0.05)) * 0.5 * (1.0 + tanh((i(V_am) - 0.010) / 0.002)) }
+.ENDS BT151_600R

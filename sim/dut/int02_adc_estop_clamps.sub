@@ -1,31 +1,27 @@
 * Auto-generated DUT subcircuit from circuits/integration/int02_adc_estop_clamps/int02_adc_estop_clamps.kicad_sch
-.subckt INT02_ADC_ESTOP_CLAMPS V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VSNS_5I BTN_IN BUS_VOLTAGE ESTOP_OK ADC_V19 ADC_V5 ACT_I V12_I V19_I V5_I NTC_48V ON_OFF_BTN GNDA GNDPWR r206_scale=1.0 c102_scale=1.0 r108_scale=1.0 r210_scale=1.0 c202_scale=1.0 r307_scale=1.0 r308_scale=1.0 c311_scale=1.0 c401_scale=1.0 r309_scale=1.0 r310_scale=1.0 c312_scale=1.0 r401_scale=1.0 r402_scale=1.0 c206_scale=1.0 r313_scale=1.0 r314_scale=1.0 c314_scale=1.0 r111_scale=1.0 c214_scale=1.0 th101_r25_scale=1.0 c120_scale=1.0 r215_scale=1.0 r214_scale=1.0 r130_scale=1.0 c115_scale=1.0 d104_vf_err=0 r205_scale=1.0 r204_scale=1.0 r110_scale=1.0 r109_scale=1.0 r101_scale=1.0
+.subckt INT02_ADC_ESTOP_CLAMPS V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VSNS_5I BTN_IN BUS_VOLTAGE ESTOP_OK ADC_V19 ADC_V5 ACT_I V12_I V19_I V5_I NTC_48V ON_OFF_BTN GNDA GNDPWR r206_scale=1.0 c206_scale=1.0 c102_scale=1.0 r108_scale=1.0 r210_scale=1.0 c202_scale=1.0 r308_scale=1.0 r313_scale=1.0 r307_scale=1.0 c401_scale=1.0 c311_scale=1.0 r309_scale=1.0 r310_scale=1.0 c312_scale=1.0 r401_scale=1.0 r402_scale=1.0 r314_scale=1.0 c314_scale=1.0 d305_vf_err=0 d306_vf_err=0 d403_vf_err=0 c115_scale=1.0 d104_vf_err=0 r205_scale=1.0 r204_scale=1.0 r110_scale=1.0 r109_scale=1.0 r101_scale=1.0 d202_vf_err=0 d105_vf_err=0 th101_r25_scale=1.0 c120_scale=1.0 r130_scale=1.0 r215_scale=1.0 r214_scale=1.0 c214_scale=1.0 d203_vf_err=0 r111_scale=1.0 d304_vf_err=0
   R206 V12_I GNDA {20k * r206_scale}
+  C206 V12_I GNDA {10n * c206_scale}
   C102 ACT_I GNDA {1u * c102_scale}
   R108 ACT_I GNDA {10k * r108_scale}
   R210 ESTOP_OK GNDA {10k * r210_scale}
   C202 ESTOP_OK GNDA {100n * c202_scale}
-  R307 V19_BUS ADC_V19 {100k * r307_scale}
   R308 ADC_V19 GNDA {12k * r308_scale}
-  C311 ADC_V19 GNDA {100n * c311_scale}
+  R313 VSNS_19I V19_I {10k * r313_scale}
+  R307 V19_BUS ADC_V19 {100k * r307_scale}
   C401 V5_I GNDA {1u * c401_scale}
+  C311 ADC_V19 GNDA {100n * c311_scale}
   R309 V5_RAIL ADC_V5 {10k * r309_scale}
   R310 ADC_V5 GNDA {10k * r310_scale}
   C312 ADC_V5 GNDA {100n * c312_scale}
   R401 VSNS_5I V5_I {10k * r401_scale}
   R402 V5_I GNDA {10k * r402_scale}
-  C206 V12_I GNDA {10n * c206_scale}
-  R313 VSNS_19I V19_I {10k * r313_scale}
   R314 V19_I GNDA {20k * r314_scale}
   C314 V19_I GNDA {100n * c314_scale}
-  R111 V48_ACT Net__LED101_A_ {22k * r111_scale}
+  X_D305 GNDA V3V3_RAIL V19_I BAT54S_TOL vf_err={d305_vf_err}
+  X_D306 GNDA V3V3_RAIL ADC_V5 BAT54S_TOL vf_err={d306_vf_err}
+  X_D403 GNDA V3V3_RAIL V5_I BAT54S_TOL vf_err={d403_vf_err}
   D_LED101 Net__LED101_A_ GNDPWR LED_GREEN
-  C214 ON_OFF_BTN GNDA {100n * c214_scale}
-  X_TH101 NTC_48V GNDA NTC_10K_B3950 r25_scale={th101_r25_scale}
-  C120 NTC_48V GNDA {100n * c120_scale}
-  R215 V3V3_RAIL ON_OFF_BTN {10k * r215_scale}
-  R214 BTN_IN ON_OFF_BTN {1k * r214_scale}
-  R130 V3V3_RAIL NTC_48V {10k * r130_scale}
   C115 BUS_VOLTAGE GNDA {100n * c115_scale}
   X_D104 GNDA V3V3_RAIL BUS_VOLTAGE BAT54S_TOL vf_err={d104_vf_err}
   R205 VSNS_12I V12_I {10k * r205_scale}
@@ -33,4 +29,15 @@
   R110 BUS_VOLTAGE GNDA {10k * r110_scale}
   R109 V48_ACT BUS_VOLTAGE {200k * r109_scale}
   R101 VSNS_48I ACT_I {10k * r101_scale}
+  X_D202 GNDA V3V3_RAIL ESTOP_OK BAT54S_TOL vf_err={d202_vf_err}
+  X_D105 GNDA V3V3_RAIL ACT_I BAT54S_TOL vf_err={d105_vf_err}
+  X_TH101 NTC_48V GNDA NTC_10K_B3950 r25_scale={th101_r25_scale}
+  C120 NTC_48V GNDA {100n * c120_scale}
+  R130 V3V3_RAIL NTC_48V {10k * r130_scale}
+  R215 V3V3_RAIL ON_OFF_BTN {10k * r215_scale}
+  R214 BTN_IN ON_OFF_BTN {1k * r214_scale}
+  C214 ON_OFF_BTN GNDA {100n * c214_scale}
+  X_D203 GNDA V3V3_RAIL V12_I BAT54S_TOL vf_err={d203_vf_err}
+  R111 V48_ACT Net__LED101_A_ {33k * r111_scale}
+  X_D304 GNDA V3V3_RAIL ADC_V19 BAT54S_TOL vf_err={d304_vf_err}
 .ends INT02_ADC_ESTOP_CLAMPS
