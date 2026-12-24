@@ -15,8 +15,9 @@ from scipy.stats import t as student_t
 import yaml
 
 from sim.engines.eva import run_eva
-from sim.engines.monte_carlo import run_screened_2k
+from sim.engines.monte_carlo import run_monte_carlo, run_screened_2k
 from sim.engines.ngspice_runner import REPO_ROOT, run_deck_text
+from sim.engines.schema import derated_resistor_power, load_tolerances
 from sim.engines.sensitivity import load_param_specs
 
 WORK_DIR = REPO_ROOT / "results" / "raw" / "integration" / "int02_adc_estop_clamps"
@@ -74,6 +75,9 @@ def _eval_wcca_node(vec: dict[str, float], temp_c: float, metric: str) -> float:
         "bus_v": "v(BUS_VOLTAGE)",
         "estop": "v(ESTOP_OK)",
         "adcv19": "v(ADC_V19)",
+        "act_i": "v(ACT_I)",
+        "v12_i": "v(V12_I)",
+        "adcv5": "v(ADC_V5)",
     }
     v_expr = node_map[metric]
     deck = f"""* WCCA DC Divider Output ({metric}) @ T={temp_c}C
@@ -327,8 +331,8 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
     return m
 
 
-def run_wcca(cfg: dict) -> None:
-    """Execute 3-step WCCA on BUS_VOLTAGE, ESTOP_OK, and ADC_V19."""
+def run_wcca(cfg: dict) -> bool:
+    """Execute 3-step WCCA on BUS_VOLTAGE, ESTOP_OK, ADC_V19, ACT_I, 12V_I, and ADC_V5."""
     wcfg = cfg["wcca"]
     temps = [float(t) for t in wcfg["temperatures_c"]]
     mc_runs = int(wcfg["mc_runs"])
@@ -339,10 +343,14 @@ def run_wcca(cfg: dict) -> None:
         "bus_v": ("v_bus_v_54v6", load_param_specs(wcfg["bus_v_parameters"]), "<= 2.66 V", lambda lo, hi: hi <= 2.66),
         "estop": ("v_estop_ok_12v", load_param_specs(wcfg["estop_parameters"]), "[2.65, 2.95] V", lambda lo, hi: lo >= 2.65 and hi <= 2.95),
         "adcv19": ("v_adcv19_19v", load_param_specs(wcfg["adcv19_parameters"]), "[1.99, 2.08] V", lambda lo, hi: lo >= 1.99 and hi <= 2.08),
+        "act_i": ("v_act_i_2v5", load_param_specs(wcfg["act_i_parameters"]), "[1.20, 1.30] V", lambda lo, hi: lo >= 1.20 and hi <= 1.30),
+        "v12_i": ("v_12i_2v5", load_param_specs(wcfg["v12_i_parameters"]), "[1.60, 1.73] V", lambda lo, hi: lo >= 1.60 and hi <= 1.73),
+        "adcv5": ("v_adcv5_5v", load_param_specs(wcfg["adcv5_parameters"]), "[2.42, 2.58] V", lambda lo, hi: lo >= 2.42 and hi <= 2.58),
     }
 
     eva_results: dict[str, dict] = {}
     k2_results: dict[str, tuple[float, float]] = {}
+    mc_results: dict[str, dict] = {}
     for key, (_, pspecs, _, _) in specs_map.items():
         ev = run_eva(pspecs, lambda v, t, m=key: _eval_wcca_node(v, t, m), temps, l1_mode="eva")
         eva_results[key] = ev
@@ -373,56 +381,67 @@ def run_wcca(cfg: dict) -> None:
             )
             k2_results[key] = (min(lo1, lo2), max(hi1, hi2))
 
-    # Combined 300-run Monte Carlo at 25 C
-    b25 = {
-        k: next(c for c in eva_results[k]["corners"] if c["temp_c"] == 25.0)["bounds"]
-        for k in specs_map
-    }
-    rng = random.Random(mc_seed)
-    mc_inputs = []
-    for _ in range(mc_runs):
-        row_vecs = {}
-        for k, (_, pspecs, _, _) in specs_map.items():
-            vec = {}
-            for p in pspecs:
-                lo, hi = b25[k][p.name]
-                if p.distribution == "uniform":
-                    vec[p.name] = rng.uniform(lo, hi)
-                else:
-                    vec[p.name] = rng.gauss(0.5 * (lo + hi), (0.5 * (hi - lo)) / 3.0)
-            row_vecs[k] = vec
-        mc_inputs.append((row_vecs["bus_v"], row_vecs["estop"], row_vecs["adcv19"]))
+        mc_results[key] = run_monte_carlo(
+            pspecs,
+            lambda v, t, m=key: _eval_wcca_node(v, t, m),
+            mc_runs=mc_runs,
+            seed=mc_seed,
+            max_workers=4,
+            temps_c=(temps[0], temps[-1]),
+            l1_mode="eva",
+            clamp_physical=True,
+            phys_bounds=(0.0, None),
+        )
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        mc_out = list(pool.map(lambda tpl: _eval_wcca_all_three(tpl[0], tpl[1], tpl[2], 25.0), mc_inputs))
-
-    kp = math.sqrt((mc_runs + 1) / mc_runs) * float(student_t.isf(0.00135, df=mc_runs - 1))
     wcca_rows = []
-    for idx, (key, (metric_name, _, lim_str, check_fn)) in enumerate(specs_map.items()):
-        svals = [r[idx] for r in mc_out]
-        mu = statistics.mean(svals)
-        sd = statistics.stdev(svals)
-        pi_lo, pi_hi = mu - kp * sd, mu + kp * sd
+    all_ok = True
+    for key, (metric_name, _, lim_str, check_fn) in specs_map.items():
+        mc = mc_results[key]
         ev = eva_results[key]
         k2_lo, k2_hi = k2_results[key]
         ok = check_fn(ev["global_eva_min"], ev["global_eva_max"])
+        if not ok:
+            all_ok = False
         status = "PASS" if ok else "FLAG"
         wcca_rows.append([
             metric_name, f"{ev['nominal']:.5f}", f"{ev['global_eva_min']:.5f}", f"{ev['global_eva_max']:.5f}",
-            f"{k2_lo:.5f}", f"{k2_hi:.5f}", f"{mu:.5f}", f"{sd:.5f}", f"{pi_lo:.5f}", f"{pi_hi:.5f}", lim_str, status,
+            f"{k2_lo:.5f}", f"{k2_hi:.5f}",
+            f"{mc['mc_mean']:.5f}", f"{mc['mc_std']:.5f}",
+            f"{mc['mc_pi_min']:.5f}", f"{mc['mc_pi_max']:.5f}",
+            f"{mc['mc_dfi_p00135']:.5f}", f"{mc['mc_dfi_p99865']:.5f}",
+            f"[{mc['mc_temp_range'][0]:.0f},{mc['mc_temp_range'][1]:.0f}]C",
+            lim_str, status,
         ])
-        print(f"INT02-WCCA {metric_name}: Nom={ev['nominal']:.4f}V, EVA=[{ev['global_eva_min']:.4f}, {ev['global_eva_max']:.4f}]V, PI=[{pi_lo:.4f}, {pi_hi:.4f}]V -> {status}")
+        print(
+            f"INT02-WCCA {metric_name} (T=0..85C): Nom={ev['nominal']:.4f}V, "
+            f"EVA=[{ev['global_eva_min']:.4f}, {ev['global_eva_max']:.4f}]V, "
+            f"PI=[{mc['mc_pi_min']:.4f}, {mc['mc_pi_max']:.4f}]V -> {status}"
+        )
 
     with (METRICS_DIR / "int02_wcca.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["metric", "nominal", "eva_min", "eva_max", "2k_min", "2k_max", "mc_mean", "mc_std", "mc_pi_min", "mc_pi_max", "limit", "status"])
+        w.writerow([
+            "metric", "nominal", "eva_min", "eva_max", "2k_min", "2k_max",
+            "mc_mean", "mc_std", "mc_pi_min", "mc_pi_max",
+            "mc_dfi_p00135", "mc_dfi_p99865", "mc_temp_range", "limit", "status",
+        ])
         w.writerows(wcca_rows)
 
     with (METRICS_DIR / "int02_mc_samples.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["run", "v_bus_v_54v6", "v_estop_ok_12v", "v_adcv19_19v"])
-        for i, (vb, ve, va) in enumerate(mc_out, start=1):
-            w.writerow([i, f"{vb:.5f}", f"{ve:.5f}", f"{va:.5f}"])
+        w.writerow(["run", "temp_c", "v_bus_v_54v6", "v_estop_ok_12v", "v_adcv19_19v", "v_act_i_2v5", "v_12i_2v5", "v_adcv5_5v"])
+        for i in range(mc_runs):
+            w.writerow([
+                i + 1,
+                f"{mc_results['bus_v']['mc_temps_sampled'][i]:.2f}",
+                f"{mc_results['bus_v']['samples'][i]:.5f}",
+                f"{mc_results['estop']['samples'][i]:.5f}",
+                f"{mc_results['adcv19']['samples'][i]:.5f}",
+                f"{mc_results['act_i']['samples'][i]:.5f}",
+                f"{mc_results['v12_i']['samples'][i]:.5f}",
+                f"{mc_results['adcv5']['samples'][i]:.5f}",
+            ])
+    return all_ok
 
 
 def run_flt() -> None:
@@ -475,11 +494,26 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
 """
     r04 = run_deck_text(deck_f04, WORK_DIR, "flt04_surge_94v", timeout=90)
     m04 = r04.measurements
+    tols = load_tolerances()
+    p_r109_25_lim = derated_resistor_power(0.125, 25.0, tolerances=tols)
+    p_r109_85_lim = derated_resistor_power(0.125, 85.0, tolerances=tols)
+    p_r109_pk = float(m04["p_r109_pk"])
+    r109_ok_25 = p_r109_pk <= p_r109_25_lim
+    r109_ok_85 = p_r109_pk <= p_r109_85_lim
+    f04_status = (
+        "PASS"
+        if (m04["v_pin_pk"] <= 3.60 and m04["i_esd_pk"] < 1e-4 and r109_ok_85)
+        else (
+            "FAIL_R109_85C_DERATING"
+            if (m04["v_pin_pk"] <= 3.60 and m04["i_esd_pk"] < 1e-4 and r109_ok_25)
+            else "FAIL"
+        )
+    )
     rows.append([
         "FLT-04_BUS_SURGE_94V", "BUS_VOLTAGE (AIN3)", "4.476", f"{m04['v_pin_pk']:.4f}",
-        f"{m04['i_esd_pk']*1e6:.2f}", f"{m04['v_r109_pk']:.3f}", f"{m04['p_r109_pk']:.5f}",
-        "<= 3.60 V, << 10 mA",
-        "PASS" if (m04["v_pin_pk"] <= 3.60 and m04["i_esd_pk"] < 1e-4) else "FAIL",
+        f"{m04['i_esd_pk']*1e6:.2f}", f"{m04['v_r109_pk']:.3f}", f"{p_r109_pk:.5f}",
+        f"<= 3.60 V, P_R109 <= {p_r109_85_lim:.4f}W(85C)/{p_r109_25_lim:.4f}W(25C)",
+        f04_status,
     ])
 
     # 2. Helper for static DC fault scenarios (FLT-03, FLT-09, ADC_V19 cross-check)
@@ -570,7 +604,8 @@ X_dut V48_ACT V19_BUS ESTOP_LOOP V5_RAIL V3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VS
         w.writerows(rows)
 
     for r in rows:
-        print(f"INT02-FLT {r[0]}: Vth={r[2]}V, Vpin={r[3]}V, Iesd={r[4]}uA -> {r[8]}")
+        print(f"INT02-FLT {r[0]}: Vth={r[2]}V, Vpin={r[3]}V, Iesd={r[4]}uA, PR109={r[6]}W -> {r[8]}")
+    return rows
 
 
 def run() -> bool:
@@ -578,15 +613,21 @@ def run() -> bool:
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     m_nom = run_nom(cfg)
-    run_wcca(cfg)
-    run_flt()
+    wcca_ok = run_wcca(cfg)
+    flt_rows = run_flt()
 
-    # Execution & Dual-Method agreement gate (<=2% gains, <=5% cutoffs)
+    # Execution & Dual-Method agreement gate (<=2% gains, <=3% estop, <=5% cutoffs)
     an = cfg["analytical"]
+    nom_ok = True
     for gk in ("gain_bus_v", "gain_act_i", "gain_v12_i", "gain_v19_i", "gain_v5_i", "gain_adcv19", "gain_adcv5"):
         if abs(m_nom[gk] - an[gk]) / an[gk] * 100.0 > 2.0:
-            return False
+            nom_ok = False
+    if abs(m_nom["gain_estop_ok"] - an["gain_estop_ok"]) / an["gain_estop_ok"] * 100.0 > 3.0:
+        nom_ok = False
     for fk in ("fc_bus_v", "fc_act_i", "fc_v12_i", "fc_v19_i", "fc_v5_i", "fc_adcv19", "fc_adcv5", "fc_estop_ok"):
         if abs(m_nom[fk] - an[fk]) / an[fk] * 100.0 > 5.0:
-            return False
-    return True
+            nom_ok = False
+    if float(m_nom["p_r111_54v6"]) > 0.125:
+        nom_ok = False
+    flt_ok = all(r[8] == "PASS" for r in flt_rows)
+    return bool(nom_ok and wcca_ok and flt_ok)

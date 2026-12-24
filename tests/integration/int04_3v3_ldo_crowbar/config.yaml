@@ -1,7 +1,32 @@
 # CIR-INT04: 3.3V LDO Stability & Active SCR Crowbar Test Configuration (Rev 2)
+id: CIR-INT04
 target: int04_3v3_ldo_crowbar
 scope: integration
 subckt_name: INT04_3V3_LDO_CROWBAR
+test_case:
+  - TC-INT04-NOM
+  - TC-INT04-FLT
+verifies:
+  - REQ-FUNC-3V3-01
+  - REQ-FUNC-3V3-02
+  - REQ-SAFE-3V3-01
+  - REQ-SAFE-3V3-02
+  - REQ-SAFE-3V3-03
+  - REQ-SAFE-DER-01
+  - REQ-SAFE-DER-02
+  - REQ-SAFE-DER-03
+
+tolerances_ref:
+  file: models/tolerances.yaml
+  parts:
+    u501: AMS1117_U501
+    u502: TL431_VREF
+    q501: BT151_600R_Q501
+    q502: BC557_VBE
+    f501: F501_PTC_05A
+    r502: R502_4K7_1PCT
+    c501: C501_10U_50V_X7R
+    c503: C503_22U_16V_AL
 
 ports:
   - V5_RAIL
@@ -57,6 +82,7 @@ analytical:
   i_crowbar_nom_ua_max: 300.0
   v_crowbar_trip_v: 3.668
   p_u501_500ma: 0.850
+  p_u501_5v2_500ma: 0.950
   i_led501_nom_ma: 1.30
   fz_esr_0p5_hz: 14468.6
   pm_band_min_deg: 45.0

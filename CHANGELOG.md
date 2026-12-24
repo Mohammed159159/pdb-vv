@@ -6,6 +6,45 @@ All notable hardware, verification, and documentation changes to the PDB V&V rep
 
 _No unreleased changes._
 
+## [2.1.0] - 2026-12-24
+
+_V&V pipeline integrity, automated traceability, honest Rev 2 reporting, and pedagogical documentation upgrade. `circuits/PDB_MERGED/` Rev 2 remains **electrically frozen** (273 on-board components, 0 ERC errors / 0 warnings); real Rev 2 electrical findings are surfaced honestly for Rev 3 `eco/*` branches._
+
+### Added
+
+- **Canonical schema & validation layer (`sim/engines/schema.py`):** Shared `Status` constants (including `SIM_PASS (HIL PENDING)`), token-safe `apply_hil_gate()`, `load_tolerances()`, `load_part_param_specs()`, `derated_resistor_power()` (`70 → 125 °C` linear derating, `36.36%` at `85 °C`), log-log `interpolate_ppp_limit()`, and loud `validate_metrics_csv()`.
+- **Automated traceability & schema auditor (`scripts/audit_traceability.py`):** Enforces `--strict` checks across `49/49` explicit uncollapsed `REQ-*` IDs, `16` `T`-method HIL gates, `16/16` `GAP-*` IDs, `273/273` Rev 2 BOM RefDes (with range expansion), and `23` CSV schema contracts.
+- **Pipeline regression test suite (`tests/pipeline/`):** 20 `pytest` tests covering schema/engine contracts, Monte Carlo coupled-temperature clamping & determinism, traceability auditing, and byte-for-byte report idempotency (`pytest>=9.2.0` dev dependency added to `pyproject.toml`).
+- **Offline shared Plotly bundle (`results/plots/plotly.min.js`):** All 13 interactive HTML plots reference relative `plotly.min.js` with zero CDN dependency.
+- **Pedagogical undergraduate documentation:** `docs/ONBOARDING.md`, `docs/GLOSSARY.md`, `docs/resources/README.md` (all 16 PDFs indexed), and Mermaid architecture diagrams under `docs/01-architecture/diagrams/` (`pipeline-overview.md`, `wcca-funnel.md`, `star-ground-and-faults.md`).
+- **New `ECO-11`..`ECO-14` in Report 04:** Promoted `D301`/`D308` (`SMBJ22A` sustained `FLT-01` burnout), `C301`/`C308` (`35 V` cap over-voltage), `R112` (`207.15 W` hot-plug peak), and `U501`/`F501` (`0.950 W` @ `5.2 V, 500 mA`; `F501` `I_hold(85 °C) = 0.38 A`).
+
+### Changed
+
+- **Models & tolerance source of truth (`models/tolerances.yaml`, `models/vendor/IRF9540N.spi`, `models/wrappers/zener_tol.sub`, `models/SOURCES.md`):**
+  - Added `derating_limits.thyristor_scr` (`V_DRM <= 80%`, `I²t <= 65%`, `I_TSM <= 65%`, `T_j <= 110 °C`), Littelfuse log-log TVS pulse curves (`SMBJ22A`, `SMCJ58A`, `1.5KE15A`), `R112_0R22_7W` pulse limits (`350 W / 5.0 J`), `F501` digitized trip curve (`WT-1206-050`, `Fuse_1206_3216Metric` matching Rev 2 BOM), `BT151_600R_Q501` (`family: thyristor_scr`), reconciled `TL431_VREF`/`RV301`/`RV302`/`MM1Z12`/`NMOS_2N7002_Q401` (`rds_add_ohm = 1e-6`), and added ratings for all 62 modeled/audited parts.
+  - Fixed `IRF9540N.spi` `IBV=-0.00025 → 0.00025`, fixed `BAT54S_TOL` symmetric forward-voltage injection, updated `SOURCES.md` SHA-256 checksums, and removed inaccurate "unmodified" claim.
+- **Monte Carlo & Sensitivity engines (`sim/engines/monte_carlo.py`, `sim/engines/sensitivity.py`):** Added coupled global temperature sampling (`temps_c=(0.0, 85.0)`), physical truncation/clamping, normality/skew diagnostics, and distribution-free interval (DFI) quantiles.
+- **Subcircuit exporter & suite runner (`scripts/export_subckts.py`, `scripts/run_all.py`):** Fixed `lstrip("XQDxqd")` normalization regex, routed fallback nets through `_clean_net()`, and separated execution validity (`EXEC_OK`/`EXEC_FAIL`) from design compliance (`--strict-compliance` exits `2` on electrical `FAIL`/`FLAG`).
+- **Test harnesses (`tests/integration/int01..05/*`, `tests/unit/u05_ams1117/run.py`, `tests/system/sys01..03/run.py`):**
+  - Added `id`, `test_case`, explicit uncollapsed `verifies:` lists, and `tolerances_ref:` across all 5 integration `config.yaml` files.
+  - `int01_19v_ovp`: Measured true `Q301`/`Q303` drain & `D301`/`D308` currents (`2801.51 W` vs. `426 W` @ `0.8 ms` limit), `85 °C` hot `RDS(on)` steady-state losses (`IRF9540N` `1.869/4.974 W`), tightened `FLT-01` AMR gates (`IRF9540N` `V_jet_pk = 20.175 V > 20.0 V`), added `REQ-FUNC-19V-04` metrics and `FLT-07 BUCK15A` (`15 A / 100 mΩ`) corner; `v_trip_jet` `EVA_MAX = 20.575 V` (`FAIL`).
+  - `int02_adc_estop_clamps`: Gated `gain_estop_ok` (`PASS`), emitted individual WCCA rows (`3 PASS`, `3 FLAG`), added `R109` `25/85 °C` derating gate (`PASS`), coupled-temp MC.
+  - `int03_relay_drivers`: Fixed `q401_rds_add` nominal (`1.0e-6` → `0.01276 V` nom), physically clamped MC (`0.01161 V` min, `PASS`).
+  - `int04_3v3_ldo_crowbar`: Instantiated `sim/dut/int04_3v3_ldo_crowbar.sub` directly in `deck_trip` and all 7 `FLT-05` transient runs (zero convergence errors), fixed `c503_16v_pct` to `V_LDO_OUT` (`30.2%–32.5%`), logged `p_u501_5v2_500ma_W = 0.9505 W`, replaced hardcoded `0.0080 s` clamp with digitized `F501` curve, exposed `FLT-05_LATENT_Q501_OPEN` (`5.182 V FAIL_LATENT_OPEN`).
+  - `int05_48v_hotplug_tvs`: Switched `SMCJ58A` limits to `interpolate_ppp_limit()`, gated `R112` peak/energy (`207.15 W / 0.00998 J <= 350 W / 5.0 J`, `PASS`), fixed `zeta_lowesr_500nh: 0.51`, labeled no-breakdown `FLT-08b` runs `N/A (no breakdown)`.
+  - `sys01_star_ground_coupling`: Fixed `_run_bounce_deck` grounding (`142.86–285.71 mV` coupled onto `GNDA`), added `-60 A` polarity step tests — **`STEP_-60A_NT101_20M_15N_OFF` (`-1.2867 V`) falsely triggers `Q201` (`LGRIP_IN = 4.5219 V`, `FAIL_CROSS_GND`)**; removed hardcoded `return True` in `sys01`–`sys03`; gated `u05` at `0/85 °C`.
+- **Single-pass idempotent report generator & Reports 01–04 (`scripts/build_reports.py`, `results/reports/*`):**
+  - Removed `append_slice2..6_reports()` and all hardcoded verdicts/limits; unified table schemas in Report 01 (`49/49 REQ-*`, `16` `SIM_PASS (HIL PENDING)`) and Report 02 (`273/273` BOM parts, dynamic `85 °C` derating, `C501=0805`, `F501=1206`, `C503=22 µF 16 V Al-Elec`, deduplicated `R111`).
+  - Fixed critical safety/probe errors in Report 03 (`TP301`/`TP303` Jetson `RV301` vs. `TP304`/`TP302` ProDesk `RV302`, `D301`/`D308` Safety Hold, XT90-S precharge DMM check, `C503` cold-ESR check, `ESP32-S3` unplugged note).
+  - Overhauled Report 04 with `ECO-11`..`ECO-14`, corrected `ECO-01`/`ECO-02`/`ECO-07` math, all `16/16 GAP-*` entries synced with `docs/02-requirements/gaps.md`, and `v2.0.0..v2.1.0` comparison commands.
+  - Updated `int04_esr_stability.svg` legend (`Al-Elec Nom`) and added High-ESR sensitivity bound to `int05_ac_impedance.svg`.
+- **Documentation synced to Rev 2 (`docs/`, `README.md`, `scripts/README.md`, `circuits/integration/{int04,int05}/README.md`):** Stripped all 19 `dg-publish: true` YAML frontmatters (`0` remaining), synced sheet/BOM counts (`273` parts), uncollapsed all `Verifies:` ranges, resolved `GAP-A-04`/`GAP-C-04`/`GAP-I-05`, added `> [!TIP] Physical Intuition` callouts, and expanded standards/acronyms.
+
+### Removed
+
+- Stale intermediate clutter inside `circuits/PDB_MERGED/` (`PDB_MERGED-erc.rpt`, 7 intermediate `erc_*.rpt`, `rail_19v.kicad_sch-bak`, `~PDB_MERGED.kicad_*.lck`, `PDB_MERGED-backups/`) and `docs/01-architecture/diagrams/.gitkeep` (active `.kicad_*`, PDF deliverables, `PDB_MERGED-erc_safety.rpt`, `PDB_MERGED_BOM_safety.csv`, `MOTOR_RAIL_notes.md`, and `clamps_pdf/` preserved).
+
 ## [2.0.0] - 2026-12-15
 
 ### Added

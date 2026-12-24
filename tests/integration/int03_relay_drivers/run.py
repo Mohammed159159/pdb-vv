@@ -16,7 +16,7 @@ import yaml
 
 from sim.engines.eva import run_eva
 from sim.engines.faults import evaluate_fuse_i2t
-from sim.engines.monte_carlo import run_screened_2k
+from sim.engines.monte_carlo import run_monte_carlo, run_screened_2k
 from sim.engines.ngspice_runner import REPO_ROOT, parse_wrdata, run_deck_text
 from sim.engines.sensitivity import load_param_specs
 
@@ -225,7 +225,7 @@ X_dut V5_RAIL V12_BUCK RLY_LGRIP LGRIP_IN RELAY_PIN RELAY_IN V5_CTRL_IN V5_ARM_L
     return m
 
 
-def run_wcca(cfg: dict) -> None:
+def run_wcca(cfg: dict) -> bool:
     wcfg = cfg["wcca"]
     temps = [float(t) for t in wcfg["temperatures_c"]]
     mc_runs = int(wcfg["mc_runs"])
@@ -250,52 +250,74 @@ def run_wcca(cfg: dict) -> None:
     j2_lo, j2_hi = _2k(eva_j, "lgrip")
     r2_lo, r2_hi = _2k(eva_r, "relay")
 
-    bj25 = next(c for c in eva_j["corners"] if c["temp_c"] == 25.0)["bounds"]
-    br25 = next(c for c in eva_r["corners"] if c["temp_c"] == 25.0)["bounds"]
-    rng = random.Random(mc_seed)
-    mc_pairs = []
-    for _ in range(mc_runs):
-        vj = {}
-        for p in j_params:
-            lo, hi = bj25[p.name]
-            vj[p.name] = rng.uniform(lo, hi) if p.distribution == "uniform" else rng.gauss(0.5 * (lo + hi), (0.5 * (hi - lo)) / 3.0)
-        vr = {}
-        for p in r_params:
-            lo, hi = br25[p.name]
-            vr[p.name] = rng.uniform(lo, hi) if p.distribution == "uniform" else rng.gauss(0.5 * (lo + hi), (0.5 * (hi - lo)) / 3.0)
-        mc_pairs.append((vj, vr))
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        mc_res = list(pool.map(lambda pair: _eval_both_wcca(pair[0], pair[1], 25.0), mc_pairs))
-
-    j_s = [x[0] for x in mc_res]
-    r_s = [x[1] for x in mc_res]
-    kp = math.sqrt((mc_runs + 1) / mc_runs) * float(student_t.isf(0.00135, df=mc_runs - 1))
-
-    def _stats(arr: list[float]) -> tuple[float, float, float, float]:
-        mu = statistics.mean(arr)
-        sd = statistics.stdev(arr)
-        return mu, sd, mu - kp * sd, mu + kp * sd
-
-    jmu, jsd, jplo, jphi = _stats(j_s)
-    rmu, rsd, rplo, rphi = _stats(r_s)
+    # Coupled global ambient temperature (0..85 C) truncated Monte Carlo with physical lower bound on RELAY_IN
+    mc_j = run_monte_carlo(
+        j_params,
+        lambda v, t: _eval_wcca_branch(v, t, "lgrip"),
+        mc_runs=mc_runs,
+        seed=mc_seed,
+        max_workers=4,
+        temps_c=(temps[0], temps[-1]),
+        l1_mode="eva",
+        clamp_physical=True,
+        phys_bounds=(0.0, 5.0),
+    )
+    mc_r = run_monte_carlo(
+        r_params,
+        lambda v, t: _eval_wcca_branch(v, t, "relay"),
+        mc_runs=mc_runs,
+        seed=mc_seed,
+        max_workers=4,
+        temps_c=(temps[0], temps[-1]),
+        l1_mode="eva",
+        clamp_physical=True,
+        phys_bounds=(float(eva_r["global_eva_min"]), None),
+    )
 
     j_ok = eva_j["global_eva_min"] >= 4.20
     r_ok = eva_r["global_eva_max"] <= 0.30
     with (METRICS_DIR / "int03_wcca.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["metric", "nominal", "eva_min", "eva_max", "2k_min", "2k_max", "mc_mean", "mc_std", "mc_pi_min", "mc_pi_max", "limit", "status"])
-        w.writerow(["v_lgrip_hi_1k", f"{eva_j['nominal']:.4f}", f"{eva_j['global_eva_min']:.4f}", f"{eva_j['global_eva_max']:.4f}", f"{j2_lo:.4f}", f"{j2_hi:.4f}", f"{jmu:.4f}", f"{jsd:.4f}", f"{jplo:.4f}", f"{jphi:.4f}", ">= 4.20 V", "PASS" if j_ok else "FAIL"])
-        w.writerow(["v_relay_in_on_1k", f"{eva_r['nominal']:.5f}", f"{eva_r['global_eva_min']:.5f}", f"{eva_r['global_eva_max']:.5f}", f"{r2_lo:.5f}", f"{r2_hi:.5f}", f"{rmu:.5f}", f"{rsd:.5f}", f"{rplo:.5f}", f"{rphi:.5f}", "<= 0.30 V", "PASS" if r_ok else "FAIL"])
+        w.writerow([
+            "metric", "nominal", "eva_min", "eva_max", "2k_min", "2k_max",
+            "mc_mean", "mc_std", "mc_pi_min", "mc_pi_max",
+            "mc_dfi_p00135", "mc_dfi_p99865", "mc_temp_range", "mc_interval_rec", "mc_pi_clamped",
+            "limit", "status",
+        ])
+        w.writerow([
+            "v_lgrip_hi_1k", f"{eva_j['nominal']:.4f}", f"{eva_j['global_eva_min']:.4f}", f"{eva_j['global_eva_max']:.4f}",
+            f"{j2_lo:.4f}", f"{j2_hi:.4f}",
+            f"{mc_j['mc_mean']:.4f}", f"{mc_j['mc_std']:.4f}", f"{mc_j['mc_pi_min']:.4f}", f"{mc_j['mc_pi_max']:.4f}",
+            f"{mc_j['mc_dfi_p00135']:.4f}", f"{mc_j['mc_dfi_p99865']:.4f}",
+            f"[{mc_j['mc_temp_range'][0]:.0f},{mc_j['mc_temp_range'][1]:.0f}]C", mc_j["mc_recommended_interval"], str(mc_j["mc_pi_clamped"]),
+            ">= 4.20 V", "PASS" if j_ok else "FAIL",
+        ])
+        w.writerow([
+            "v_relay_in_on_1k", f"{eva_r['nominal']:.5f}", f"{eva_r['global_eva_min']:.5f}", f"{eva_r['global_eva_max']:.5f}",
+            f"{r2_lo:.5f}", f"{r2_hi:.5f}",
+            f"{mc_r['mc_mean']:.5f}", f"{mc_r['mc_std']:.5f}", f"{mc_r['mc_pi_min']:.5f}", f"{mc_r['mc_pi_max']:.5f}",
+            f"{mc_r['mc_dfi_p00135']:.5f}", f"{mc_r['mc_dfi_p99865']:.5f}",
+            f"[{mc_r['mc_temp_range'][0]:.0f},{mc_r['mc_temp_range'][1]:.0f}]C", mc_r["mc_recommended_interval"], str(mc_r["mc_pi_clamped"]),
+            "<= 0.30 V", "PASS" if r_ok else "FAIL",
+        ])
 
     with (METRICS_DIR / "int03_mc_samples.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["run", "v_lgrip_hi_1k", "v_relay_in_on_1k"])
-        for i, (jv, rv) in enumerate(zip(j_s, r_s), start=1):
-            w.writerow([i, f"{jv:.5f}", f"{rv:.5f}"])
+        w.writerow(["run", "temp_c", "v_lgrip_hi_1k", "v_relay_in_on_1k"])
+        for i, (tc, jv, rv) in enumerate(zip(mc_j["mc_temps_sampled"], mc_j["samples"], mc_r["samples"]), start=1):
+            w.writerow([i, f"{tc:.2f}", f"{jv:.5f}", f"{rv:.5f}"])
 
-    print(f"INT03-WCCA LGRIP_IN  : Nom={eva_j['nominal']:.3f}V, EVA=[{eva_j['global_eva_min']:.3f}, {eva_j['global_eva_max']:.3f}]V -> {'PASS' if j_ok else 'FAIL'}")
-    print(f"INT03-WCCA RELAY_IN  : Nom={eva_r['nominal']:.4f}V, EVA=[{eva_r['global_eva_min']:.4f}, {eva_r['global_eva_max']:.4f}]V -> {'PASS' if r_ok else 'FAIL'}")
+    print(
+        f"INT03-WCCA LGRIP_IN (T=0..85C): Nom={eva_j['nominal']:.3f}V, "
+        f"EVA=[{eva_j['global_eva_min']:.3f}, {eva_j['global_eva_max']:.3f}]V, "
+        f"PI=[{mc_j['mc_pi_min']:.3f}, {mc_j['mc_pi_max']:.3f}]V -> {'PASS' if j_ok else 'FAIL'}"
+    )
+    print(
+        f"INT03-WCCA RELAY_IN (T=0..85C): Nom={eva_r['nominal']:.5f}V, "
+        f"EVA=[{eva_r['global_eva_min']:.5f}, {eva_r['global_eva_max']:.5f}]V, "
+        f"PI=[{mc_r['mc_pi_min']:.5f}, {mc_r['mc_pi_max']:.5f}]V (clamped={mc_r['mc_pi_clamped']}, DFI_min={mc_r['mc_dfi_p00135']:.5f}V) -> {'PASS' if r_ok else 'FAIL'}"
+    )
+    return bool(j_ok and r_ok)
 
 
 def run_flt() -> None:
@@ -468,6 +490,7 @@ X_short V5_ARM_L 0 OUTPUT_SHORT t_short=200u t_edge=2u r_on=50m r_off=10Meg
 
     for r in rows:
         print(f"INT03-FLT {r[0]}: Vlgrip={r[1]}V, Iq401={r[2]}uA, If403={r[3]}A, I2t={r[4]}A2s -> {r[6]}")
+    return rows
 
 
 def run() -> bool:
@@ -475,11 +498,13 @@ def run() -> bool:
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     m = run_nom(cfg)
-    run_wcca(cfg)
-    run_flt()
-    return (
+    wcca_ok = run_wcca(cfg)
+    flt_rows = run_flt()
+    nom_ok = (
         m["v_lgrip_hi_1k"] >= 4.2
         and m["v_lgrip_lo"] <= 0.2
         and m["v_relay_in_on_1k"] <= 0.3
         and m["i_relay_in_off_ua"] <= 10.0
     )
+    flt_ok = all(r[6] == "PASS" for r in flt_rows)
+    return bool(nom_ok and wcca_ok and flt_ok)

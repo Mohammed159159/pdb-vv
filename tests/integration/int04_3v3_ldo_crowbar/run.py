@@ -10,6 +10,7 @@ import yaml
 
 from sim.engines.faults import check_trap_ringing
 from sim.engines.ngspice_runner import REPO_ROOT, parse_wrdata, run_deck_text
+from sim.engines.schema import load_part_param_specs, load_tolerances
 
 WORK_DIR = REPO_ROOT / "results" / "raw" / "integration" / "int04_3v3_ldo_crowbar"
 METRICS_DIR = REPO_ROOT / "results" / "metrics"
@@ -57,13 +58,33 @@ def _extract_pm_gm(freqs: np.ndarray, db: np.ndarray, ph_deg_raw: np.ndarray) ->
 
 
 def _f501_ptc_clear_time_s(i_fault_a: float, temp_c: float = 25.0) -> tuple[float, str]:
-    """Approximate WT-1206-050 / Bourns MF-NSMF050 (I_hold=0.50 A, I_trip=1.00 A @ 25 C)."""
-    itrip = 1.00 * (1.0 - 0.004 * (temp_c - 25.0))
-    ratio = i_fault_a / itrip
-    if ratio < 1.0:
-        return float("inf"), f"NEVER_TRIPS (< Itrip={itrip:.2f} A)"
-    t_clear = max(0.008, 0.9 / max((ratio - 0.9) ** 1.7, 0.05))
-    return float(t_clear), "TRIPS"
+    """Log-log interpolate WT-1206-050 / Bourns MF-NSMF050 trip curve from models/tolerances.yaml."""
+    spec = load_part_param_specs("F501_PTC_05A", tolerances=load_tolerances())
+    ratings = spec["ratings"]
+    i_trip_25 = float(ratings["i_trip_a"])
+    derate_per_c = float(ratings["temp_derate_per_c"])
+    i_curve = np.array([float(x) for x in ratings["trip_curve_i_a"]], dtype=float)
+    t_curve = np.array([float(y) for y in ratings["trip_curve_t_s"]], dtype=float)
+
+    # Scale trip current curve by ambient temperature derating relative to 25 C
+    temp_factor = max(1.0 + derate_per_c * (temp_c - 25.0), 0.1)
+    i_trip = i_trip_25 * temp_factor
+    if i_fault_a < i_trip:
+        return float("inf"), f"NEVER_TRIPS (< Itrip={i_trip:.2f} A)"
+
+    i_eq = i_fault_a / temp_factor
+    if i_eq <= i_curve[0]:
+        return float(t_curve[0]), "TRIPS"
+    if i_eq >= i_curve[-1]:
+        # Extrapolate log-log below upper curve point (no hardcoded 0.008s clamp)
+        slope = (math.log10(t_curve[-1]) - math.log10(t_curve[-2])) / (
+            math.log10(i_curve[-1]) - math.log10(i_curve[-2])
+        )
+        t_extrap = 10.0 ** (math.log10(t_curve[-1]) + slope * (math.log10(i_eq) - math.log10(i_curve[-1])))
+        return float(t_extrap), "TRIPS"
+
+    log_t = float(np.interp(np.log10(i_eq), np.log10(i_curve), np.log10(t_curve)))
+    return float(10.0 ** log_t), "TRIPS"
 
 
 def run_tc_int04_nom() -> list[dict[str, str]]:
@@ -101,6 +122,12 @@ I_ld2 V3V3_2 0 DC 500m
 V_esp2 VDD_ESP2 0 DC 3.3
 X_esd2 GPIO_PU2 VDD_ESP2 0 ADC_PIN_ESD
 
+V_5v_3 V5_3 0 DC 5.2
+X_dut3 V5_3 V3V3_3 V_LDO_3 GPIO_PU3 0 INT04_3V3_LDO_CROWBAR f501_r=350m c503_esr=0.5
+I_ld3 V3V3_3 0 DC 500m
+V_esp3 VDD_ESP3 0 DC 3.3
+X_esd3 GPIO_PU3 VDD_ESP3 0 ADC_PIN_ESD
+
 .control
   unset askquit
   option numdgt=7
@@ -113,9 +140,10 @@ X_esd2 GPIO_PU2 VDD_ESP2 0 ADC_PIN_ESD
   let v3v3_500ma = v(V3V3_2)
   let vldo_500ma = v(V_LDO_2)
   let p_u501_500ma = (v(V5_2) - v(V_LDO_2)) * 0.500
+  let p_u501_5v2_500ma = (v(V5_3) - v(V_LDO_3)) * 0.500
   let i_led501_ma = (v(V3V3_1) - v(x_dut1.n_led501_a)) / 1000.0 * 1e3
   let i_crowbar_ua = ((v(V3V3_1) - v(x_dut1.crowbar_sense)) / 4700.0 + (v(V3V3_1) - v(x_dut1.crowbar_base)) / 10000.0 + v(V3V3_1) / 1e7) * 1e6
-  print v3v3_100ma vldo_100ma v3v3_500ma vldo_500ma p_u501_500ma i_led501_ma i_crowbar_ua
+  print v3v3_100ma vldo_100ma v3v3_500ma vldo_500ma p_u501_500ma p_u501_5v2_500ma i_led501_ma i_crowbar_ua
   quit 0
 .endc
 .end
@@ -123,23 +151,18 @@ X_esd2 GPIO_PU2 VDD_ESP2 0 ADC_PIN_ESD
         res = run_deck_text(deck_op, WORK_DIR, f"int04_op_{tc}c")
         op_by_t[tc] = res.measurements
 
-    # Verify crowbar static trip threshold via slow ramp (3.3 -> 4.0 V through 1 ohm)
-    deck_trip = f"""* TC-INT04-NOM Crowbar Trip Threshold Ramp @ 25 C
+    # Verify crowbar static trip threshold by instantiating INT04_3V3_LDO_CROWBAR DUT directly
+    deck_trip = f"""* TC-INT04-NOM Crowbar Trip Threshold Ramp @ 25 C (via INT04_3V3_LDO_CROWBAR .sub)
 .include "sim/options/default_trap.inc"
 {_common_includes()}
 .temp 25.0
 
+V_5v_off V5_RAIL 0 DC 3.3
 V_rmp V_SRC 0 PULSE(3.3 4.0 20u 100u 1u 1m 2m)
 R_rmp V_SRC V3V3_OUT 1.0
-R502 V3V3_OUT CB_SNS 4.7k
-R503 CB_SNS 0 10k
-X_u502 CB_K 0 CB_SNS TL431_TOL vref_err=0
-R504 CB_K CB_B 470
-R505 CB_B V3V3_OUT 10k
-X_q502 CB_DRV CB_B V3V3_OUT BC557_TOL vbe_err=0
-R506 CB_DRV CB_G 100
-R507 CB_G 0 1k
-X_q501 V3V3_OUT CB_G 0 BT151_TOL open_fault=0
+X_dut V5_RAIL V3V3_OUT V_LDO_OUT GPIO_PULLUPS 0 INT04_3V3_LDO_CROWBAR f501_r=350m c503_esr=0.5
+V_esp VDD_ESP 0 DC 3.3
+X_esd GPIO_PULLUPS VDD_ESP 0 ADC_PIN_ESD
 
 .control
   unset askquit
@@ -211,12 +234,21 @@ X_q501 V3V3_OUT CB_G 0 BT151_TOL open_fault=0
     )
 
     p_u501 = float(m25["p_u501_500ma"])
+    p_u501_5v2 = float(m25["p_u501_5v2_500ma"])
     add_row(
         "p_u501_500ma_W",
         "0.8500",
         f"{p_u501:.4f}",
         f"{abs(p_u501 - 0.85) / 0.85 * 100.0:.2f}%",
         "info (needs copper tab <= 29 C/W @ 85 C)",
+        "INFO",
+    )
+    add_row(
+        "p_u501_5v2_500ma_W",
+        "0.9500",
+        f"{p_u501_5v2:.4f}",
+        f"{abs(p_u501_5v2 - 0.95) / 0.95 * 100.0:.2f}%",
+        "info (5.2V worst-case, needs copper pour)",
         "INFO",
     )
 
@@ -407,47 +439,36 @@ def run_tc_int04_flt() -> list[dict[str, str]]:
     ]
 
     wave_rel = "results/metrics/int04_flt_wave.csv"
+    tols = load_tolerances()
+    f501_r = load_part_param_specs("F501_PTC_05A", tolerances=tols)["ratings"]
+    itrip_0c = float(f501_r["i_trip_a"]) * (1.0 + float(f501_r["temp_derate_per_c"]) * (0.0 - 25.0))
     for idx, (sc, v5, rf501, dvref, qopen, tc) in enumerate(cases):
         is_blind = "BLIND" in sc
         if is_blind:
-            # 0.95 * I_trip(0C=1.15A) ~ 1.09 A sustained blind-spot fault after crowbar latches down (~0.95 V)
+            # Trigger crowbar latch briefly with low-R short (t=20u..120u), then transition to R_blind
+            # sized so sustained latched current = 0.95 * I_trip(0 C) (~1.045 A @ 5.2 V, V_latch~1.05 V)
+            i_target = 0.95 * itrip_0c
+            r_blind = max((v5 - 1.05) / i_target - rf501, 0.5)
             src_block = f"""V_5v V5_RAIL 0 PULSE(3.3 {v5} 20u 5u 5u 1m 2m)
-R_short_ldo V5_RAIL V_LDO_OUT 3.55"""
+V_sw_ctrl N_SW_C 0 PWL(0 5 120u 5 125u 0 1m 0)
+S_trig V5_RAIL V_LDO_OUT N_SW_C 0 SW_SHORT
+R_blind V5_RAIL V_LDO_OUT {r_blind:.4f}
+.model SW_SHORT SW(Ron=10m Roff=10Meg Vt=2.5 Vh=0.2)"""
         else:
             src_block = f"""V_5v V5_RAIL 0 PULSE(3.3 {v5} 20u 5u 5u 1m 2m)
 R_short_ldo V5_RAIL V_LDO_OUT 10m"""
 
-        wr_cmd = f"wrdata {wave_rel} v(V3V3_OUT) i_f501 p_q501" if sc == "FLT-05_5V2_F501_0P35_VREF_HI_0C" else ""
-        deck = f"""* TC-INT04-FLT {sc}
+        wr_cmd = f"wrdata {wave_rel} v(V3V3_OUT) v(V_LDO_OUT) i_f501 p_q501" if sc == "FLT-05_5V2_F501_0P35_VREF_HI_0C" else ""
+        deck = f"""* TC-INT04-FLT {sc} (via INT04_3V3_LDO_CROWBAR .sub)
 .include "sim/options/default_trap.inc"
 {_common_includes()}
 .temp {tc}.0
 
 {src_block}
-R_esr_c503 V_LDO_OUT C503_esr 0.5
-C503 C503_esr 0 22u
-C504 V_LDO_OUT 0 100n
-V_am_f501 V_LDO_OUT N_F1 DC 0
-R_F501 N_F1 V3V3_OUT {rf501}
+X_dut V5_RAIL V3V3_OUT V_LDO_OUT GPIO_PULLUPS 0 INT04_3V3_LDO_CROWBAR f501_r={rf501} c503_esr=0.5 u502_vref_err={dvref} q501_open_fault={qopen}
 
-* Active SCR Crowbar (Q501 BT151-600R + U502 TL431 + Q502 BC557)
-R502 V3V3_OUT CB_SNS 4.7k
-R503 CB_SNS 0 10k
-X_U502 CB_K 0 CB_SNS TL431_TOL vref_err={dvref}
-R504 CB_K CB_B 470
-R505 CB_B V3V3_OUT 10k
-X_Q502 CB_DRV CB_B V3V3_OUT BC557_TOL vbe_err=0
-R506 CB_DRV CB_G 100
-R507 CB_G 0 1k
-V_am_q501 V3V3_OUT N_SCR_A DC 0
-X_Q501 N_SCR_A CB_G 0 BT151_TOL open_fault={qopen}
-
-R501 V3V3_OUT N_LEDA 1k
-D_LED N_LEDA 0 LED_GREEN
-
-* Aggregated Rev 2 pull-up network (5 x 10k = 2.0k) + individual 10k I2C pin probe
-R_PULL V3V3_OUT GPIO_PU_AGG 2.0k
-V_am_esd_agg GPIO_PU_AGG N_PU_IN DC 0
+* Aggregated Rev 2 pull-up network (GPIO_PULLUPS port inside DUT = 2.0k) + individual 10k I2C pin probe
+V_am_esd_agg GPIO_PULLUPS N_PU_IN DC 0
 X_esd_agg N_PU_IN VDD_ESP 0 ADC_PIN_ESD
 
 R_I2C_1 V3V3_OUT GPIO_I2C_1 10k
@@ -460,23 +481,25 @@ V_esp VDD_ESP 0 DC 3.30
   set wr_singlescale
   set wr_vecnames
   option numdgt=7
+  save all @r.x_dut.r_f501[i] @r.x_dut.x_q501.r_open[i]
   tran 0.5u 400u 0 0.5u
   if $sim_status = 1
     quit 1
   end
-  let i_f501 = i(V_am_f501)
-  let i_q501 = i(V_am_q501)
+  let i_f501 = @r.x_dut.r_f501[i]
+  let i_q501 = @r.x_dut.x_q501.r_open[i]
   let p_q501 = v(V3V3_OUT) * i_q501
   let i_pu_tot_ma = i(V_am_esd_agg) * 1e3
   let i_gpio_10k_ma = i(V_am_esd_1) * 1e3
 
   meas tran v3v3_pk MAX v(V3V3_OUT) FROM=15u TO=400u
+  meas tran v_ldo_pk MAX v(V_LDO_OUT) FROM=15u TO=400u
   meas tran v3v3_cb FIND v(V3V3_OUT) AT=350u
   meas tran i_f501_ss FIND i_f501 AT=350u
   meas tran p_q501_ss FIND p_q501 AT=350u
   meas tran i_pu_tot_pk MAX i_pu_tot_ma FROM=15u TO=400u
   meas tran i_gpio_10k_pk MAX i_gpio_10k_ma FROM=15u TO=400u
-  print v3v3_pk v3v3_cb i_f501_ss p_q501_ss i_pu_tot_pk i_gpio_10k_pk
+  print v3v3_pk v_ldo_pk v3v3_cb i_f501_ss p_q501_ss i_pu_tot_pk i_gpio_10k_pk
   {wr_cmd}
   quit 0
 .endc
@@ -484,6 +507,7 @@ V_esp VDD_ESP 0 DC 3.30
 """
         m = run_deck_text(deck, WORK_DIR, f"int04_flt_{idx}", timeout=90).measurements
         v_pk = float(m["v3v3_pk"])
+        v_ldo_pk = float(m["v_ldo_pk"])
         v_cb = float(m["v3v3_cb"])
         i_f = float(m["i_f501_ss"])
         p_q = float(m["p_q501_ss"])
@@ -501,6 +525,8 @@ V_esp VDD_ESP 0 DC 3.30
             verdict = "PASS_BLIND_SPOT_SAFE (<=2W)"
         elif i2t > 50.0:
             verdict = "FAIL_SCR_I2T (>50 A2s)"
+        elif i2t > 32.5:
+            verdict = "FLAG_SCR_I2T_DERATED (>32.5 A2s)"
         else:
             verdict = "PASS_CROWBAR_LATCH"
 
@@ -508,6 +534,7 @@ V_esp VDD_ESP 0 DC 3.30
             {
                 "scenario": sc,
                 "v3v3_peak_v": f"{v_pk:.3f}",
+                "v_ldo_peak_v": f"{v_ldo_pk:.3f}",
                 "v3v3_crowbar_v": f"{v_cb:.3f}",
                 "i_f501_fault_a": f"{i_f:.3f}",
                 "p_q501_fault_w": f"{p_q:.3f}",
@@ -517,7 +544,7 @@ V_esp VDD_ESP 0 DC 3.30
                 "i_gpio_pullup_max_ma": f"{i_gpio:.3f}",
                 "i_pu_agg_ma": f"{i_pu_tot:.3f}",
                 "c501_50v_pct": f"{v5/50.0*100:.1f}%",
-                "c503_16v_pct": f"{max(v_pk, v5 if qopen else 0)/16.0*100:.1f}%",
+                "c503_16v_pct": f"{v_ldo_pk/16.0*100:.1f}%",
                 "status": verdict,
             }
         )
@@ -540,8 +567,8 @@ def run() -> bool:
     bode_rows = list(csv.DictReader((METRICS_DIR / "int04_esr_bode.csv").open("r", encoding="utf-8")))
     band_ok = all(r["status"] == "PASS" for r in bode_rows if r["in_tantalum_band"] == "YES")
     nom_ok = all(r["status"] not in {"FAIL"} for r in nom_rows)
-    flt_exec_ok = len(flt_rows) == 7
-    return band_ok and nom_ok and flt_exec_ok
+    flt_ok = all(r["status"].startswith("PASS") for r in flt_rows)
+    return bool(band_ok and nom_ok and flt_ok)
 
 
 if __name__ == "__main__":

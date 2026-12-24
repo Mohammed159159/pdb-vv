@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Slice 2 — ADC, Logic & E-Stop Clamps (`int02_adc_estop_clamps`)
 
 ## 1. Objective & Exit Criteria

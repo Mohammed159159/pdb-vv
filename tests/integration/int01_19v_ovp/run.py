@@ -16,8 +16,14 @@ import yaml
 
 from sim.engines.eva import run_eva
 from sim.engines.faults import check_trap_ringing, evaluate_fuse_i2t
-from sim.engines.monte_carlo import run_screened_2k
+from sim.engines.monte_carlo import run_monte_carlo, run_screened_2k
 from sim.engines.ngspice_runner import REPO_ROOT, parse_wrdata, run_deck_text
+from sim.engines.schema import (
+    derated_resistor_power,
+    interpolate_ppp_limit,
+    load_part_param_specs,
+    load_tolerances,
+)
 from sim.engines.sensitivity import load_param_specs
 
 DUT_SUB = REPO_ROOT / "sim" / "dut" / "int01_19v_ovp.sub"
@@ -218,7 +224,11 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP
   let v_pd_ss     = v(PD19V)
   let p_q301_ss   = abs(v(x_dut.n_19v_jet_f) - v(JET19V)) * abs(i(V_am_jet))
   let p_q303_ss   = abs(v(x_dut.n_19v_pd_f) - v(PD19V)) * abs(i(V_am_pd))
-  print v_jet_pwrok v_pd_pwrok v_jet_ss v_pd_ss p_q301_ss p_q303_ss
+  let i_led301_ss = (v(PD19V) - v(x_dut.net_led301_a)) / 10000
+  let i_led302_ss = (v(JET19V) - v(x_dut.net_led302_a)) / 10000
+  let i_div_jet_ss = (v(x_dut.n_19v_jet_f) - v(x_dut.jet_div)) / (68000 + 7620)
+  let i_div_pd_ss  = (v(x_dut.n_19v_pd_f) - v(x_dut.pd_div)) / (75000 + 5440)
+  print v_jet_pwrok v_pd_pwrok v_jet_ss v_pd_ss p_q301_ss p_q303_ss i_led301_ss i_led302_ss i_div_jet_ss i_div_pd_ss
 
   ac dec 50 10 10Meg
   if $sim_status = 1
@@ -360,8 +370,12 @@ X_nosh JB2 PB2 JO2 PO2 JPOK2 PPOK2 0 0 INT01_19V_OVP j305_mode=2 j308_mode=2
     mb = run_deck_text(deck_byp, WORK_DIR, "int01_nom_byp", timeout=60).measurements
     m.update(mb)
 
-    # 4. Steady-state .op for IRF9540N variant
-    deck_9540 = f"""* TC-INT01-NOM (IRF9540N Steady-State Power)
+    # 4. Steady-state .op for IRF9540N variant (25 C) + hot 85 C RDS(on) corners (both IRF4905 and IRF9540N)
+    tols = load_tolerances()
+    rds_add_4905_hot = float(load_part_param_specs("IRF4905_Q301_Q303", tolerances=tols)["tolerances"]["rds_add_ohm"]["max"])
+    rds_add_9540_hot = float(load_part_param_specs("IRF9540N_FALLBACK", tolerances=tols)["tolerances"]["rds_add_ohm"]["max"])
+
+    deck_9540 = f"""* TC-INT01-NOM (IRF9540N Steady-State Power @ 25 C)
 .include "sim/options/default_trap.inc"
 {_common_includes()}
 .include "{alt_sub_rel}"
@@ -371,7 +385,8 @@ V_bus_j JET_BUS 0 DC 19.0
 V_bus_p PD_BUS  0 DC 19.5
 V_am_jet JET19V N_JLOAD 0
 R_jet_load N_JLOAD 0 6.3333
-R_pd_load PD19V 0 3.90
+V_am_pd PD19V N_PLOAD 0
+R_pd_load N_PLOAD 0 3.90
 X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP_9540
 
 .control
@@ -381,18 +396,86 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP_9540
     quit 1
   end
   let p_q301_9540_ss = abs(v(x_dut.n_19v_jet_f) - v(JET19V)) * abs(i(V_am_jet))
-  print p_q301_9540_ss
+  let p_q303_9540_ss = abs(v(x_dut.n_19v_pd_f) - v(PD19V)) * abs(i(V_am_pd))
+  print p_q301_9540_ss p_q303_9540_ss
   quit 0
 .endc
 .end
 """
     res9 = run_deck_text(deck_9540, WORK_DIR, "int01_nom_9540", timeout=60)
     m["p_q301_9540_ss"] = res9.measurements["p_q301_9540_ss"]
+    m["p_q303_9540_ss"] = res9.measurements["p_q303_9540_ss"]
+
+    deck_4905_85 = f"""* TC-INT01-NOM (IRF4905 Hot 85 C RDS(on) Steady-State Power)
+.include "sim/options/default_trap.inc"
+{_common_includes()}
+.temp 85.0
+
+V_bus_j JET_BUS 0 DC 19.12
+V_bus_p PD_BUS  0 DC 19.66
+V_am_jet JET19V N_JLOAD 0
+R_jet_load N_JLOAD 0 6.3333
+V_am_pd PD19V N_PLOAD 0
+R_pd_load N_PLOAD 0 3.90
+X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP q301_rds_add={rds_add_4905_hot} q303_rds_add={rds_add_4905_hot}
+
+.control
+  unset askquit
+  op
+  if $sim_status = 1
+    quit 1
+  end
+  let p_q301_85c_ss = abs(v(x_dut.n_19v_jet_f) - v(JET19V)) * abs(i(V_am_jet))
+  let p_q303_85c_ss = abs(v(x_dut.n_19v_pd_f) - v(PD19V)) * abs(i(V_am_pd))
+  print p_q301_85c_ss p_q303_85c_ss
+  quit 0
+.endc
+.end
+"""
+    res4_85 = run_deck_text(deck_4905_85, WORK_DIR, "int01_nom_4905_85c", timeout=60)
+    m["p_q301_85c_ss"] = res4_85.measurements["p_q301_85c_ss"]
+    m["p_q303_85c_ss"] = res4_85.measurements["p_q303_85c_ss"]
+
+    deck_9540_85 = f"""* TC-INT01-NOM (IRF9540N Hot 85 C RDS(on) Steady-State Power)
+.include "sim/options/default_trap.inc"
+{_common_includes()}
+.include "{alt_sub_rel}"
+.temp 85.0
+
+V_bus_j JET_BUS 0 DC 19.12
+V_bus_p PD_BUS  0 DC 19.66
+V_am_jet JET19V N_JLOAD 0
+R_jet_load N_JLOAD 0 6.3333
+V_am_pd PD19V N_PLOAD 0
+R_pd_load N_PLOAD 0 3.90
+X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP_9540 q301_rds_add={rds_add_9540_hot} q303_rds_add={rds_add_9540_hot}
+
+.control
+  unset askquit
+  op
+  if $sim_status = 1
+    quit 1
+  end
+  let p_q301_9540_85c_ss = abs(v(x_dut.n_19v_jet_f) - v(JET19V)) * abs(i(V_am_jet))
+  let p_q303_9540_85c_ss = abs(v(x_dut.n_19v_pd_f) - v(PD19V)) * abs(i(V_am_pd))
+  print p_q301_9540_85c_ss p_q303_9540_85c_ss
+  quit 0
+.endc
+.end
+"""
+    res9_85 = run_deck_text(deck_9540_85, WORK_DIR, "int01_nom_9540_85c", timeout=60)
+    m["p_q301_9540_85c_ss"] = res9_85.measurements["p_q301_9540_85c_ss"]
+    m["p_q303_9540_85c_ss"] = res9_85.measurements["p_q303_9540_85c_ss"]
 
     an = cfg["analytical"]
     v_trip_jet_err = abs(m["v_trip_jet"] - an["v_trip_jet"]) / an["v_trip_jet"] * 100.0
     v_trip_pd_err = abs(m["v_trip_pd"] - an["v_trip_pd"]) / an["v_trip_pd"] * 100.0
     pwrok_err = abs(m["v_jet_pwrok"] - an["v_jet_pwrok"]) / an["v_jet_pwrok"] * 100.0
+    pd_pwrok_err = abs(m["v_pd_pwrok"] - an["v_pd_pwrok"]) / an["v_pd_pwrok"] * 100.0
+    iled301_err = abs(m["i_led301_ss"] - an["i_led301_ss"]) / an["i_led301_ss"] * 100.0
+    iled302_err = abs(m["i_led302_ss"] - an["i_led302_ss"]) / an["i_led302_ss"] * 100.0
+    idivj_err = abs(m["i_div_jet_ss"] - an["i_div_jet_ss"]) / an["i_div_jet_ss"] * 100.0
+    idivp_err = abs(m["i_div_pd_ss"] - an["i_div_pd_ss"]) / an["i_div_pd_ss"] * 100.0
 
     rows = [
         ["v_trip_jet", f"{an['v_trip_jet']:.4f}", f"{m['v_trip_jet']:.4f}", f"{v_trip_jet_err:.3f}%", "<= 5.0%", "PASS" if v_trip_jet_err <= 5.0 else "FAIL"],
@@ -406,9 +489,19 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP_9540
         ["noshunt_j305_19v", "0.000", f"{m['v_nosh_jet']:.4f}", "—", "< 0.50 V (Fail-Safe OFF)", "PASS" if m["v_nosh_jet"] < 0.50 else "FAIL"],
         ["noshunt_j308_19v5", "0.000", f"{m['v_nosh_pd']:.4f}", "—", "< 0.50 V (Fail-Safe OFF)", "PASS" if m["v_nosh_pd"] < 0.50 else "FAIL"],
         ["v_jet_pwrok", f"{an['v_jet_pwrok']:.4f}", f"{m['v_jet_pwrok']:.4f}", f"{pwrok_err:.3f}%", "[2.80, 3.10] V", "PASS" if (pwrok_err <= 5.0 and 2.8 <= m["v_jet_pwrok"] <= 3.1) else "FAIL"],
+        ["v_pd_pwrok", f"{an['v_pd_pwrok']:.4f}", f"{m['v_pd_pwrok']:.4f}", f"{pd_pwrok_err:.3f}%", "[2.80, 3.10] V", "PASS" if (pd_pwrok_err <= 5.0 and 2.8 <= m["v_pd_pwrok"] <= 3.1) else "FAIL"],
+        ["i_led301_ss", f"{an['i_led301_ss']:.5f}", f"{m['i_led301_ss']:.5f}", f"{iled301_err:.2f}%", "<= 5.0% (REQ-FUNC-19V-04)", "PASS" if iled301_err <= 5.0 else "FAIL"],
+        ["i_led302_ss", f"{an['i_led302_ss']:.5f}", f"{m['i_led302_ss']:.5f}", f"{iled302_err:.2f}%", "<= 5.0% (REQ-FUNC-19V-04)", "PASS" if iled302_err <= 5.0 else "FAIL"],
+        ["i_div_jet_ss", f"{an['i_div_jet_ss']:.6f}", f"{m['i_div_jet_ss']:.6f}", f"{idivj_err:.2f}%", "<= 5.0% (REQ-FUNC-19V-04)", "PASS" if idivj_err <= 5.0 else "FAIL"],
+        ["i_div_pd_ss", f"{an['i_div_pd_ss']:.6f}", f"{m['i_div_pd_ss']:.6f}", f"{idivp_err:.2f}%", "<= 5.0% (REQ-FUNC-19V-04)", "PASS" if idivp_err <= 5.0 else "FAIL"],
         ["p_q301_ss", f"{an['p_q301_ss']:.4f}", f"{m['p_q301_ss']:.4f}", f"{abs(m['p_q301_ss']-an['p_q301_ss'])/an['p_q301_ss']*100:.2f}%", "< 0.25 W", "PASS" if m["p_q301_ss"] < 0.25 else "FAIL"],
-        ["p_q301_9540_ss", f"{an['p_q301_9540_ss']:.4f}", f"{m['p_q301_9540_ss']:.4f}", f"{abs(m['p_q301_9540_ss']-an['p_q301_9540_ss'])/an['p_q301_9540_ss']*100:.2f}%", "info (heatsink)", "PASS"],
-        ["p_q303_ss", f"{an['p_q303_ss']:.4f}", f"{m['p_q303_ss']:.4f}", f"{abs(m['p_q303_ss']-an['p_q303_ss'])/an['p_q303_ss']*100:.2f}%", "info", "PASS"],
+        ["p_q301_85c_ss", "—", f"{m['p_q301_85c_ss']:.4f}", "—", "info (85C +16mOhm)", "INFO"],
+        ["p_q303_ss", f"{an['p_q303_ss']:.4f}", f"{m['p_q303_ss']:.4f}", f"{abs(m['p_q303_ss']-an['p_q303_ss'])/an['p_q303_ss']*100:.2f}%", "info", "INFO"],
+        ["p_q303_85c_ss", "—", f"{m['p_q303_85c_ss']:.4f}", "—", "info (85C +16mOhm)", "INFO"],
+        ["p_q301_9540_ss", f"{an['p_q301_9540_ss']:.4f}", f"{m['p_q301_9540_ss']:.4f}", f"{abs(m['p_q301_9540_ss']-an['p_q301_9540_ss'])/an['p_q301_9540_ss']*100:.2f}%", "info (heatsink)", "INFO"],
+        ["p_q301_9540_85c_ss", "—", f"{m['p_q301_9540_85c_ss']:.4f}", "—", "info (85C +110mOhm)", "INFO"],
+        ["p_q303_9540_ss", f"{an['p_q303_9540_ss']:.4f}", f"{m['p_q303_9540_ss']:.4f}", f"{abs(m['p_q303_9540_ss']-an['p_q303_9540_ss'])/an['p_q303_9540_ss']*100:.2f}%", "info (heatsink)", "INFO"],
+        ["p_q303_9540_85c_ss", "—", f"{m['p_q303_9540_85c_ss']:.4f}", "—", "info (85C +110mOhm)", "INFO"],
         ["lc_peak_db", f"{an['lc_peak_db']:.3f}", f"{m['lc_peak_db']:.3f}", "—", "< 3.0 dB", "PASS" if m["lc_peak_db"] < 3.0 else "FAIL"],
         ["lc_peak_pd_db", f"{an['lc_peak_db']:.3f}", f"{m['lc_peak_pd_db']:.3f}", "—", "< 3.0 dB", "PASS" if m["lc_peak_pd_db"] < 3.0 else "FAIL"],
     ]
@@ -421,9 +514,11 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP_9540
     print(
         f"INT01-NOM: Vtrip_jet={m['v_trip_jet']:.3f}V (hyst={m['v_hyst_jet']:.3f}V), "
         f"Vtrip_pd={m['v_trip_pd']:.3f}V (hyst={m['v_hyst_pd']:.3f}V), "
-        f"BYP={m['v_byp_jet']:.2f}V, NOSHUNT={m['v_nosh_jet']:.3f}V, LC_pk={m['lc_peak_db']:.2f}/{m['lc_peak_pd_db']:.2f}dB"
+        f"Pq301(25/85)={m['p_q301_ss']:.3f}/{m['p_q301_85c_ss']:.3f}W, "
+        f"Pq303_9540(25/85)={m['p_q303_9540_ss']:.3f}/{m['p_q303_9540_85c_ss']:.3f}W, "
+        f"LC_pk={m['lc_peak_db']:.2f}/{m['lc_peak_pd_db']:.2f}dB"
     )
-    return m
+    return m, rows
 
 
 def run_wcca(cfg: dict) -> None:
@@ -488,42 +583,31 @@ def run_wcca(cfg: dict) -> None:
         "pd",
     )
 
-    b_jet_25 = next(c for c in eva_jet["corners"] if c["temp_c"] == 25.0)["bounds"]
-    b_pd_25 = next(c for c in eva_pd["corners"] if c["temp_c"] == 25.0)["bounds"]
-
-    rng = random.Random(mc_seed)
-    mc_pairs: list[tuple[dict[str, float], dict[str, float]]] = []
-    for _ in range(mc_runs):
-        vj: dict[str, float] = {}
-        for p in jet_params:
-            lo, hi = b_jet_25[p.name]
-            if p.distribution == "uniform":
-                vj[p.name] = rng.uniform(lo, hi)
-            else:
-                vj[p.name] = rng.gauss(0.5 * (lo + hi), (0.5 * (hi - lo)) / 3.0)
-        vp: dict[str, float] = {}
-        for p in pd_params:
-            lo, hi = b_pd_25[p.name]
-            if p.distribution == "uniform":
-                vp[p.name] = rng.uniform(lo, hi)
-            else:
-                vp[p.name] = rng.gauss(0.5 * (lo + hi), (0.5 * (hi - lo)) / 3.0)
-        mc_pairs.append((vj, vp))
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        mc_results = list(pool.map(lambda pair: _eval_both_trips(pair[0], pair[1], 25.0), mc_pairs))
-
-    jet_samples = [r[0] for r in mc_results]
-    pd_samples = [r[1] for r in mc_results]
-    kp = math.sqrt((mc_runs + 1) / mc_runs) * float(student_t.isf(0.00135, df=mc_runs - 1))
-
-    def _mc_stats(samples: list[float]) -> tuple[float, float, float, float]:
-        mu = statistics.mean(samples)
-        sd = statistics.stdev(samples)
-        return mu, sd, mu - kp * sd, mu + kp * sd
-
-    j_mu, j_sd, j_pi_lo, j_pi_hi = _mc_stats(jet_samples)
-    p_mu, p_sd, p_pi_lo, p_pi_hi = _mc_stats(pd_samples)
+    # Coupled global ambient temperature (0..85 C) Monte Carlo using sim.engines.monte_carlo.run_monte_carlo()
+    mc_jet = run_monte_carlo(
+        jet_params,
+        lambda v, t: _eval_trip_voltage(v, t, "jet"),
+        mc_runs=mc_runs,
+        seed=mc_seed,
+        max_workers=4,
+        temps_c=(temps[0], temps[-1]),
+        l1_mode="eva",
+        clamp_physical=True,
+    )
+    mc_pd = run_monte_carlo(
+        pd_params,
+        lambda v, t: _eval_trip_voltage(v, t, "pd"),
+        mc_runs=mc_runs,
+        seed=mc_seed,
+        max_workers=4,
+        temps_c=(temps[0], temps[-1]),
+        l1_mode="eva",
+        clamp_physical=True,
+    )
+    jet_samples = mc_jet["samples"]
+    pd_samples = mc_pd["samples"]
+    j_mu, j_sd, j_pi_lo, j_pi_hi = mc_jet["mc_mean"], mc_jet["mc_std"], mc_jet["mc_pi_min"], mc_jet["mc_pi_max"]
+    p_mu, p_sd, p_pi_lo, p_pi_hi = mc_pd["mc_mean"], mc_pd["mc_std"], mc_pd["mc_pi_min"], mc_pd["mc_pi_max"]
 
     jet_fails = []
     if eva_jet["global_eva_min"] <= 19.0:
@@ -538,34 +622,75 @@ def run_wcca(cfg: dict) -> None:
 
     with (METRICS_DIR / "int01_wcca.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["metric", "nominal", "eva_min", "eva_max", "2k_min", "2k_max", "mc_mean", "mc_std", "mc_pi_min", "mc_pi_max", "limit", "status"])
-        w.writerow(["v_trip_jet", f"{eva_jet['nominal']:.4f}", f"{eva_jet['global_eva_min']:.4f}", f"{eva_jet['global_eva_max']:.4f}", f"{jet_2k_min:.4f}", f"{jet_2k_max:.4f}", f"{j_mu:.4f}", f"{j_sd:.4f}", f"{j_pi_lo:.4f}", f"{j_pi_hi:.4f}", "(19.0, 20.0) V", jet_status])
-        w.writerow(["v_trip_pd", f"{eva_pd['nominal']:.4f}", f"{eva_pd['global_eva_min']:.4f}", f"{eva_pd['global_eva_max']:.4f}", f"{pd_2k_min:.4f}", f"{pd_2k_max:.4f}", f"{p_mu:.4f}", f"{p_sd:.4f}", f"{p_pi_lo:.4f}", f"{p_pi_hi:.4f}", "> 19.5 V", pd_status])
-        w.writerow(["v_trip_jet_uncal", f"{eva_jet_uncal['nominal']:.4f}", f"{eva_jet_uncal['global_eva_min']:.4f}", f"{eva_jet_uncal['global_eva_max']:.4f}", f"{jet_u_2k_min:.4f}", f"{jet_u_2k_max:.4f}", "—", "—", "—", "—", "Calibrate RV301 < 20.0 V", ju_status])
-        w.writerow(["v_trip_pd_uncal", f"{eva_pd_uncal['nominal']:.4f}", f"{eva_pd_uncal['global_eva_min']:.4f}", f"{eva_pd_uncal['global_eva_max']:.4f}", f"{pd_u_2k_min:.4f}", f"{pd_u_2k_max:.4f}", "—", "—", "—", "—", "> 19.5 V", pu_status])
-        w.writerow(["v_trim_max_jet_9k_wc", f"{eva_jet['nominal']:.4f}", f"{v_trim_jet_wc:.4f}", f"{v_trim_jet_wc:.4f}", "—", "—", "—", "—", "—", "—", ">= 20.0 V (max trim reach)", "PASS" if v_trim_jet_wc >= 20.0 else "FLAG (<20.0V at -2% Vref)"])
-        w.writerow(["v_trim_max_pd_9k_wc", f"{eva_pd['nominal']:.4f}", f"{v_trim_pd_wc:.4f}", f"{v_trim_pd_wc:.4f}", "—", "—", "—", "—", "—", "—", ">= 21.0 V (max trim reach)", "PASS" if v_trim_pd_wc >= 21.0 else "FLAG (<21.0V at -2% Vref)"])
+        w.writerow([
+            "metric", "nominal", "eva_min", "eva_max", "2k_min", "2k_max",
+            "mc_mean", "mc_std", "mc_pi_min", "mc_pi_max",
+            "mc_dfi_p00135", "mc_dfi_p99865", "mc_temp_range", "mc_interval_rec",
+            "limit", "status",
+        ])
+        w.writerow([
+            "v_trip_jet", f"{eva_jet['nominal']:.4f}", f"{eva_jet['global_eva_min']:.4f}", f"{eva_jet['global_eva_max']:.4f}",
+            f"{jet_2k_min:.4f}", f"{jet_2k_max:.4f}",
+            f"{j_mu:.4f}", f"{j_sd:.4f}", f"{j_pi_lo:.4f}", f"{j_pi_hi:.4f}",
+            f"{mc_jet['mc_dfi_p00135']:.4f}", f"{mc_jet['mc_dfi_p99865']:.4f}",
+            f"[{mc_jet['mc_temp_range'][0]:.0f},{mc_jet['mc_temp_range'][1]:.0f}]C", mc_jet["mc_recommended_interval"],
+            "(19.0, 20.0) V", jet_status,
+        ])
+        w.writerow([
+            "v_trip_pd", f"{eva_pd['nominal']:.4f}", f"{eva_pd['global_eva_min']:.4f}", f"{eva_pd['global_eva_max']:.4f}",
+            f"{pd_2k_min:.4f}", f"{pd_2k_max:.4f}",
+            f"{p_mu:.4f}", f"{p_sd:.4f}", f"{p_pi_lo:.4f}", f"{p_pi_hi:.4f}",
+            f"{mc_pd['mc_dfi_p00135']:.4f}", f"{mc_pd['mc_dfi_p99865']:.4f}",
+            f"[{mc_pd['mc_temp_range'][0]:.0f},{mc_pd['mc_temp_range'][1]:.0f}]C", mc_pd["mc_recommended_interval"],
+            "> 19.5 V", pd_status,
+        ])
+        w.writerow([
+            "v_trip_jet_uncal", f"{eva_jet_uncal['nominal']:.4f}", f"{eva_jet_uncal['global_eva_min']:.4f}", f"{eva_jet_uncal['global_eva_max']:.4f}",
+            f"{jet_u_2k_min:.4f}", f"{jet_u_2k_max:.4f}", "—", "—", "—", "—", "—", "—", "—", "—",
+            "Calibrate RV301 < 20.0 V", ju_status,
+        ])
+        w.writerow([
+            "v_trip_pd_uncal", f"{eva_pd_uncal['nominal']:.4f}", f"{eva_pd_uncal['global_eva_min']:.4f}", f"{eva_pd_uncal['global_eva_max']:.4f}",
+            f"{pd_u_2k_min:.4f}", f"{pd_u_2k_max:.4f}", "—", "—", "—", "—", "—", "—", "—", "—",
+            "> 19.5 V", pu_status,
+        ])
+        w.writerow([
+            "v_trim_max_jet_9k_wc", f"{eva_jet['nominal']:.4f}", f"{v_trim_jet_wc:.4f}", f"{v_trim_jet_wc:.4f}",
+            "—", "—", "—", "—", "—", "—", "—", "—", "—", "—",
+            ">= 20.0 V (max trim reach)", "PASS" if v_trim_jet_wc >= 20.0 else "FLAG (<20.0V at -2% Vref)",
+        ])
+        w.writerow([
+            "v_trim_max_pd_9k_wc", f"{eva_pd['nominal']:.4f}", f"{v_trim_pd_wc:.4f}", f"{v_trim_pd_wc:.4f}",
+            "—", "—", "—", "—", "—", "—", "—", "—", "—", "—",
+            ">= 21.0 V (max trim reach)", "PASS" if v_trim_pd_wc >= 21.0 else "FLAG (<21.0V at -2% Vref)",
+        ])
 
     with (METRICS_DIR / "int01_mc_samples.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["run", "v_trip_jet", "v_trip_pd"])
-        for idx, (vj, vp) in enumerate(zip(jet_samples, pd_samples), start=1):
-            w.writerow([idx, f"{vj:.5f}", f"{vp:.5f}"])
+        w.writerow(["run", "temp_c", "v_trip_jet", "v_trip_pd"])
+        for idx, (tc, vj, vp) in enumerate(zip(mc_jet["mc_temps_sampled"], jet_samples, pd_samples), start=1):
+            w.writerow([idx, f"{tc:.2f}", f"{vj:.5f}", f"{vp:.5f}"])
 
     print(
-        f"INT01-WCCA Post-Cal Jet: Nom={eva_jet['nominal']:.3f}V, EVA=[{eva_jet['global_eva_min']:.3f}, {eva_jet['global_eva_max']:.3f}]V, "
-        f"MC_PI=[{j_pi_lo:.3f}, {j_pi_hi:.3f}]V -> {jet_status} | TrimMax(9k, -2%Vref)={v_trim_jet_wc:.3f}V"
+        f"INT01-WCCA Post-Cal Jet (T=0..85C): Nom={eva_jet['nominal']:.3f}V, EVA=[{eva_jet['global_eva_min']:.3f}, {eva_jet['global_eva_max']:.3f}]V, "
+        f"MC_PI=[{j_pi_lo:.3f}, {j_pi_hi:.3f}]V, DFI=[{mc_jet['mc_dfi_p00135']:.3f}, {mc_jet['mc_dfi_p99865']:.3f}]V -> {jet_status} | TrimMax={v_trim_jet_wc:.3f}V"
     )
     print(
-        f"INT01-WCCA Post-Cal PD : Nom={eva_pd['nominal']:.3f}V, EVA=[{eva_pd['global_eva_min']:.3f}, {eva_pd['global_eva_max']:.3f}]V, "
-        f"MC_PI=[{p_pi_lo:.3f}, {p_pi_hi:.3f}]V -> {pd_status} | TrimMax(9k, -2%Vref)={v_trim_pd_wc:.3f}V"
+        f"INT01-WCCA Post-Cal PD  (T=0..85C): Nom={eva_pd['nominal']:.3f}V, EVA=[{eva_pd['global_eva_min']:.3f}, {eva_pd['global_eva_max']:.3f}]V, "
+        f"MC_PI=[{p_pi_lo:.3f}, {p_pi_hi:.3f}]V, DFI=[{mc_pd['mc_dfi_p00135']:.3f}, {mc_pd['mc_dfi_p99865']:.3f}]V -> {pd_status} | TrimMax={v_trim_pd_wc:.3f}V"
     )
+    return (jet_status == "PASS") and (pd_status == "PASS")
 
 
 def _run_flt01_case(scenario: str, use_9540: bool, open_fault: int, wave_rel: str | None) -> list[str]:
     subckt = "INT01_19V_OVP_9540" if use_9540 else "INT01_19V_OVP"
     alt_inc = f'.include "{_ensure_9540_sub()}"' if use_9540 else ""
     wr_cmd = f"wrdata {wave_rel} v(JET_BUS) v(JET19V) vds_q301" if wave_rel else ""
+    tols = load_tolerances()
+    p_r0805_25 = derated_resistor_power(0.125, 25.0, tolerances=tols)
+    p_r0805_85 = derated_resistor_power(0.125, 85.0, tolerances=tols)
+    # 0.8 ms pulse window (200u -> 1000u) for sustained 54.6 V FLT-01 check against SMBJ22A P_PP(t_p)
+    tvs_ppp_65_w = 0.65 * interpolate_ppp_limit("SMBJ22A_D301_D308", 8.0e-4, tolerances=tols)
 
     for opt_inc in ("sim/options/default_trap.inc", "sim/options/stiff_gear.inc"):
         deck = f"""* TC-INT01-FLT: {scenario}
@@ -586,6 +711,7 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 {subckt} d301_open_fa
   set wr_singlescale
   set wr_vecnames
   option numdgt=7
+  save all @r.x_dut.x_q301.r_rds[i] @r.x_dut.x_q303.r_rds[i] @r.x_dut.x_d301.r_open[i] @r.x_dut.x_d308.r_open[i]
 
   tran 0.2u 1.0m 0 0.2u
   if $sim_status = 1
@@ -593,8 +719,14 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 {subckt} d301_open_fa
   end
   let vds_q301 = abs(v(x_dut.n_19v_jet_f) - v(JET19V))
   let vds_q303 = abs(v(x_dut.n_19v_pd_f) - v(PD19V))
-  let i_q301   = abs(v(JET_BUS) - v(x_dut.n_19v_jet_f)) / 0.030
+  let i_q301   = abs(@r.x_dut.x_q301.r_rds[i])
+  let i_q303   = abs(@r.x_dut.x_q303.r_rds[i])
   let p_q301   = vds_q301 * i_q301
+  let p_q303   = vds_q303 * i_q303
+  let i_d301   = abs(@r.x_dut.x_d301.r_open[i])
+  let i_d308   = abs(@r.x_dut.x_d308.r_open[i])
+  let p_d301   = abs(v(JET_BUS)) * i_d301
+  let p_d308   = abs(v(PD_BUS)) * i_d308
   let v_r319   = v(x_dut.net_q302_b) - v(x_dut.net_u301_k)
   let p_r319   = (v_r319 * v_r319) / 4700
   let p_r320   = (v(x_dut.jet_gate) * v(x_dut.jet_gate)) / 10000
@@ -611,6 +743,11 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 {subckt} d301_open_fa
   meas tran vds_q301_pk MAX vds_q301
   meas tran vds_q303_pk MAX vds_q303
   meas tran p_q301_pk   MAX p_q301
+  meas tran p_q303_pk   MAX p_q303
+  meas tran i_d301_pk   MAX i_d301
+  meas tran p_d301_pk   MAX p_d301
+  meas tran i_d308_pk   MAX i_d308
+  meas tran p_d308_pk   MAX p_d308
   meas tran p_r319_pk   MAX p_r319
   meas tran p_r320_pk   MAX p_r320
   meas tran p_r327_pk   MAX p_r327
@@ -618,7 +755,7 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 {subckt} d301_open_fa
   meas tran vce_q302_pk MAX vce_q302
   meas tran vka_u301_pk MAX vka_u301
 
-  print v_jet_pk v_pd_pk v_c301_pk v_c308_pk vds_q301_pk vds_q303_pk p_q301_pk p_r319_pk p_r320_pk p_r327_pk p_r328_pk vce_q302_pk vka_u301_pk
+  print v_jet_pk v_pd_pk v_c301_pk v_c308_pk vds_q301_pk vds_q303_pk p_q301_pk p_q303_pk i_d301_pk p_d301_pk i_d308_pk p_d308_pk p_r319_pk p_r320_pk p_r327_pk p_r328_pk vce_q302_pk vka_u301_pk
   {wr_cmd}
   quit 0
 .endc
@@ -630,7 +767,24 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 {subckt} d301_open_fa
                 _normalize_wave_header(REPO_ROOT / wave_rel)
             m = res.measurements
             vds_lim = 80.0 if use_9540 else 44.0
-            status = "PASS" if (m["vds_q301_pk"] <= vds_lim and m["v_jet_pk"] <= 20.5) else "FAIL_DERATING"
+            p_r319_max = max(m["p_r319_pk"], m["p_r327_pk"])
+            p_r320_max = max(m["p_r320_pk"], m["p_r328_pk"])
+            fails = []
+            if m["v_jet_pk"] > 20.0:
+                fails.append("V_JET>20V")
+            if m["v_pd_pk"] > 21.0:
+                fails.append("V_PD>21V")
+            if m["v_c301_pk"] > 28.0 or m["v_c308_pk"] > 28.0:
+                fails.append("C301/C308>28V")
+            if m["vds_q301_pk"] > vds_lim or m["vds_q303_pk"] > vds_lim:
+                fails.append(f"VDS>{vds_lim:.0f}V")
+            if m["p_d301_pk"] > tvs_ppp_65_w or m["p_d308_pk"] > tvs_ppp_65_w:
+                fails.append(f"TVS>{tvs_ppp_65_w:.0f}W")
+            if p_r319_max > p_r0805_25 or p_r320_max > p_r0805_25:
+                fails.append(f"R0805_25C>{p_r0805_25:.4f}W")
+            elif p_r319_max > p_r0805_85 or p_r320_max > p_r0805_85:
+                fails.append(f"R0805_85C>{p_r0805_85:.4f}W")
+            status = "PASS" if not fails else f"FAIL ({'; '.join(fails)})"
             solver_tag = "GEAR_FALLBACK" if "stiff_gear" in opt_inc else "NONE"
             return [
                 scenario,
@@ -639,8 +793,13 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 {subckt} d301_open_fa
                 f"{m['vds_q301_pk']:.3f}",
                 f"{m['vds_q303_pk']:.3f}",
                 f"{m['p_q301_pk']:.3f}",
-                f"{max(m['p_r319_pk'], m['p_r327_pk']):.4f}",
-                f"{max(m['p_r320_pk'], m['p_r328_pk']):.4f}",
+                f"{m['p_q303_pk']:.3f}",
+                f"{m['i_d301_pk']:.3f}",
+                f"{m['p_d301_pk']:.2f}",
+                f"{m['i_d308_pk']:.3f}",
+                f"{m['p_d308_pk']:.2f}",
+                f"{p_r319_max:.4f}",
+                f"{p_r320_max:.4f}",
                 f"{m['vce_q302_pk']:.3f}",
                 f"{m['vka_u301_pk']:.3f}",
                 f"{m['v_c301_pk']:.3f}",
@@ -699,7 +858,8 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP
   meas tran vds_q301_pk MAX vds_q301
   meas tran vds_q303_pk MAX vds_q303
   meas tran p_q301_pk   MAX p_q301
-  print v_jet_pk v_pd_pk vds_q301_pk vds_q303_pk p_q301_pk
+  meas tran p_q303_pk   MAX p_q303
+  print v_jet_pk v_pd_pk vds_q301_pk vds_q303_pk p_q301_pk p_q303_pk
   wrdata {wr_rel} v(JET_BUS) v(JET19V) v(PD19V) p_q301 p_q303
   quit 0
 .endc
@@ -728,6 +888,11 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP
         f"{m['vds_q301_pk']:.3f}",
         f"{m['vds_q303_pk']:.3f}",
         f"{m['p_q301_pk']:.3f}",
+        f"{m['p_q303_pk']:.3f}",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
         "0.0",
         "0.0",
         "0.0",
@@ -741,15 +906,38 @@ X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP
     ]
 
 
-def _run_flt07(branch: str) -> list[str]:
+def _run_flt07(branch: str, buck_limited: bool = False) -> list[str]:
     is_jet = branch == "jet"
-    scenario = "FLT-07_JET_SHORT" if is_jet else "FLT-07_PD_SHORT"
+    tag = "BUCK15A" if buck_limited else "50MOHM"
+    scenario = f"FLT-07_{'JET' if is_jet else 'PD'}_SHORT_{tag}"
     short_node = "JET19V" if is_jet else "PD19V"
     bus_node = "JET_BUS" if is_jet else "PD_BUS"
     fuse_node = "x_dut.n_19v_jet_f" if is_jet else "x_dut.n_19v_pd_f"
     fuse_rating = 3.0 if is_jet else 5.0
     melt_i2t = 9.4 if is_jet else 22.0
-    wave_rel = f"results/raw/integration/int01_19v_ovp/flt07_{branch}_wave.csv"
+    wave_rel = f"results/raw/integration/int01_19v_ovp/flt07_{branch}_{tag.lower()}_wave.csv"
+
+    if buck_limited:
+        v_src_nom = 19.0 if is_jet else 19.5
+        if is_jet:
+            src_block = f"""* Realistic buck current-limited corner (15 A limit, 100 mOhm source impedance)
+I_buck_j 0 N_JPRE 15.0
+D_clamp_j N_JPRE N_JCLAMP D_IDEAL_CLAMP
+V_clamp_j N_JCLAMP 0 DC {v_src_nom}
+R_src_j N_JPRE JET_BUS 100m
+V_bus_p PD_BUS 0 DC 19.5
+.model D_IDEAL_CLAMP D(IS=1e-12 N=0.05 RS=1m)"""
+        else:
+            src_block = f"""* Realistic buck current-limited corner (15 A limit, 100 mOhm source impedance)
+V_bus_j JET_BUS 0 DC 19.0
+I_buck_p 0 N_PPRE 15.0
+D_clamp_p N_PPRE N_PCLAMP D_IDEAL_CLAMP
+V_clamp_p N_PCLAMP 0 DC {v_src_nom}
+R_src_p N_PPRE PD_BUS 100m
+.model D_IDEAL_CLAMP D(IS=1e-12 N=0.05 RS=1m)"""
+    else:
+        src_block = """V_bus_j JET_BUS 0 DC 19.0
+V_bus_p PD_BUS  0 DC 19.5"""
 
     deck = f"""* TC-INT01-FLT: {scenario}
 .include "sim/options/default_trap.inc"
@@ -757,8 +945,7 @@ def _run_flt07(branch: str) -> list[str]:
 .include "sim/stimuli/output_short.inc"
 .temp 25.0
 
-V_bus_j JET_BUS 0 DC 19.0
-V_bus_p PD_BUS  0 DC 19.5
+{src_block}
 R_jet_load JET19V 0 6.3333
 R_pd_load  PD19V  0 3.90
 X_dut JET_BUS PD_BUS JET19V PD19V JET_PWR_OK PD_PWR_OK 0 0 INT01_19V_OVP
@@ -784,7 +971,7 @@ X_short {short_node} 0 OUTPUT_SHORT t_short=200u t_edge=2u r_on=50m r_off=10Meg
 .endc
 .end
 """
-    res = run_deck_text(deck, WORK_DIR, f"flt07_{branch}", timeout=120)
+    res = run_deck_text(deck, WORK_DIR, f"flt07_{branch}_{tag.lower()}", timeout=120)
     d = parse_wrdata(REPO_ROOT / wave_rel)
     mask = d["time"] >= 200e-6
     t_f = d["time"][mask]
@@ -806,6 +993,11 @@ X_short {short_node} 0 OUTPUT_SHORT t_short=200u t_edge=2u r_on=50m r_off=10Meg
         "0.0",
         "0.0",
         "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
         "19.000",
         "19.500",
         f"{m['i_fault_pk']:.2f}",
@@ -815,38 +1007,46 @@ X_short {short_node} 0 OUTPUT_SHORT t_short=200u t_edge=2u r_on=50m r_off=10Meg
     ]
 
 
-def run_flt() -> None:
+def run_flt() -> list[list[str]]:
     rows = [
         _run_flt01_case("FLT-01_IRF4905_D301_INTACT", use_9540=False, open_fault=0, wave_rel="results/metrics/int01_flt01_irf4905_wave.csv"),
         _run_flt01_case("FLT-01_IRF4905_D301_OPEN", use_9540=False, open_fault=1, wave_rel=None),
         _run_flt01_case("FLT-01_IRF9540N_D301_INTACT", use_9540=True, open_fault=0, wave_rel="results/metrics/int01_flt01_irf9540n_wave.csv"),
         _run_flt01_case("FLT-01_IRF9540N_D301_OPEN", use_9540=True, open_fault=1, wave_rel=None),
         _run_flt02(),
-        _run_flt07("jet"),
-        _run_flt07("pd"),
+        _run_flt07("jet", buck_limited=False),
+        _run_flt07("pd", buck_limited=False),
+        _run_flt07("jet", buck_limited=True),
+        _run_flt07("pd", buck_limited=True),
     ]
     with (METRICS_DIR / "int01_flt.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow([
             "scenario", "v_jet_pk", "v_pd_pk", "vds_q301_pk", "vds_q303_pk",
-            "p_q301_pk", "p_r319_pk", "p_r320_pk", "vce_q302_pk", "vka_u301_pk",
+            "p_q301_pk", "p_q303_pk",
+            "i_d301_pk", "p_d301_pk", "i_d308_pk", "p_d308_pk",
+            "p_r319_pk", "p_r320_pk", "vce_q302_pk", "vka_u301_pk",
             "v_c301_pk", "v_c308_pk",
             "i_fault_pk", "i2t_a2s", "ring_verdict", "status",
         ])
         w.writerows(rows)
     for r in rows:
-        print(f"INT01-FLT {r[0]}: Vjet_pk={r[1]}V, Vc301={r[10]}V, Vds_301={r[3]}V, PR319={r[6]}W, PR320={r[7]}W, If_pk={r[12]}A, Ring={r[14]} -> {r[15]}")
+        print(
+            f"INT01-FLT {r[0]}: Vjet_pk={r[1]}V, Vpd_pk={r[2]}V, Vc301={r[15]}V, Vds_301={r[3]}V, "
+            f"PD301={r[8]}W, PD308={r[10]}W, PQ303={r[6]}W, PR319={r[11]}W, PR320={r[12]}W, "
+            f"If_pk={r[17]}A, Ring={r[19]} -> {r[20]}"
+        )
+    return rows
 
 
 def run() -> bool:
     cfg = yaml.safe_load((Path(__file__).parent / "config.yaml").read_text(encoding="utf-8"))
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
-    m_nom = run_nom(cfg)
-    run_wcca(cfg)
-    run_flt()
+    m_nom, nom_rows = run_nom(cfg)
+    wcca_ok = run_wcca(cfg)
+    flt_rows = run_flt()
 
-    an = cfg["analytical"]
-    jet_err = abs(m_nom["v_trip_jet"] - an["v_trip_jet"]) / an["v_trip_jet"] * 100.0
-    pd_err = abs(m_nom["v_trip_pd"] - an["v_trip_pd"]) / an["v_trip_pd"] * 100.0
-    return (jet_err <= 5.0) and (pd_err <= 5.0)
+    nom_ok = all(r[5] in {"PASS", "INFO"} for r in nom_rows)
+    flt_ok = all(r[-1] == "PASS" for r in flt_rows)
+    return bool(nom_ok and wcca_ok and flt_ok)

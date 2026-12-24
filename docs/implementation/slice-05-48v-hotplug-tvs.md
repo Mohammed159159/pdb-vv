@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Slice 5 — 48 V Hot-Plug, LC Damping & `SMCJ58A` TVS Clamping (`int05_48v_hotplug_tvs`)
 
 ## 1. Objective & Exit Criteria

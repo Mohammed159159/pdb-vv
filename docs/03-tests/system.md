@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # System Interaction Test Specifications (`CIR-SYS01` – `CIR-SYS03`)
 
 Tightly scoped cross-domain system testbenches verifying interactions that isolated single-sheet simulations cannot detect. Per [V&V Design](../design.md) and [Functional Breakdown](../01-architecture/breakdown.md) §3.5, every system test combines **strictly 2 to 3 interacting blocks** (never an 8-sheet monolith) and enforces mandatory non-ideal boundary models (`NT101` impedance, `adc_pin_esd.inc`, and non-sinking `AMS1117-3.3` LDO).
@@ -12,6 +9,10 @@ Tightly scoped cross-domain system testbenches verifying interactions that isola
 ## 1. `sys01_star_ground_coupling` — Star-Ground Bounce & Cross-Domain Immunity (`CIR-SYS01`, Priority 1)
 
 * **Verifies:** `REQ-SAFE-SYS-01`, `REQ-SAFE-DER-03` · **Test Case:** `TC-SYS01-GND` · **Fault:** `FLT-06b`
+
+> [!TIP]
+> **Physical Intuition (`sys01` — Ground Bounce):**
+> "Ground" is never really `0 V` everywhere on a PCB when `60 A` switches through copper traces and net-ties. Even a `0.3–1.0 V` jump between `GNDPWR` and `GNDA` can look like a fake button press or a fake GPIO HIGH signal to a transistor crossing the boundary!
 * **Coupled Blocks:** `int01_19v_ovp` (`19V_RAIL`, `TL431` on `GNDPWR`, `PWR_OK` on `GNDA`) + `int03_relay_drivers` (`Q401` `2N7002` source on `GNDA` driving `J409` on `GNDPWR`; `Q201/Q204` on `GNDPWR` driven by `GNDA`-referenced ESP32 GPIO) + **`NT101` parasitic model (`R = 5 mΩ` + `L = 5 nH`)** bridging `GNDPWR` to `GNDA` (`node 0`).
 * **Hazard Mechanism:** A sudden `48 V` arm surge or `12 V` servo stall injects high $di/dt$ return current into `GNDPWR`, creating a voltage difference $\Delta V_{GND} = V(\text{GNDPWR}) - V(\text{GNDA})$ across `NT101` and PCB power return copper. Because `Q401` is grounded to `GNDA` while its relay module (`J409.2`) sits on `GNDPWR` — and `Q201` is grounded to `GNDPWR` while `GPIO11` is referenced to `GNDA` — ground bounce can false-trigger relays, corrupt `PWR_OK`, or push `TL431` into nuisance OVP tripping.
 * **Stimulus & Sweep Matrix:**
@@ -31,6 +32,10 @@ Tightly scoped cross-domain system testbenches verifying interactions that isola
 ## 2. `sys02_brownout_sequencing` — Multi-Rail Power-Up & Brownout Safety (`CIR-SYS02`, Priority 2)
 
 * **Verifies:** `REQ-SAFE-SYS-02`, `REQ-SAFE-DER-03` · **Test Case:** `TC-SYS02-SEQ` · **Fault:** `FLT-06a`
+
+> [!TIP]
+> **Physical Intuition (`sys02` — Rail Sequencing & Brownout):**
+> With three separate off-board bucks (`19 V`, `12 V`, `5 V`) plus two separate `3.3 V` domains (PDB `U501` vs. ESP32 DevKit internal regulator), rails will turn on and collapse at *different* speeds. `sys02` proves your robot never twitches a servo or back-powers an unpowered chip during startup or shutdown.
 * **Coupled Blocks:** `12V_RAIL` (`int03` `Q201/Q204` relay driver) + `ESTOP_ONOFF` (`F205`, `ESTOP_LOOP`, `R204/R210`, `J211`/`R215`) + `5V_RAIL` (`Q401`, `5V_CONTROLLED`) + `3V3_RAIL` (`int04` `U501` `AMS1117-3.3`) + `MCU` boundary (`ESP32-S3` internal `3.3 V` rail modeled separately from PDB `3.3V`, GPIOs High-Z when $V_{DD,\text{ESP}} < 2.8\text{ V}$).
 * **Hazard Mechanism:** Off-board `48→12 V` and `48→5 V` bucks ramp at independent rates and collapse at different times during battery disconnect or brownout. Under `ISO 13849-1`, no rail-ordering permutation or MCU reset may momentarily energize servo relays (`J212`) or switched `5V` (`J409`) or back-drive unpowered MCU GPIOs above `3.6 V`.
 * **Stimulus Permutations (6 Transient Scenarios, `1 ms`–`20 ms` ramps, `0/25/85 °C`):**
@@ -51,6 +56,10 @@ Tightly scoped cross-domain system testbenches verifying interactions that isola
 ## 3. `sys03_fault_propagation` — High-Voltage Fault Cascading into 3.3 V Logic (`CIR-SYS03`, Priority 3)
 
 * **Verifies:** `REQ-SAFE-SYS-03`, `REQ-SAFE-SENS-01`, `REQ-SAFE-SENS-02`, `REQ-SAFE-SENS-04`, `REQ-SAFE-DER-01` · **Test Case:** `TC-SYS03-PROP` · **Faults:** `FLT-03`, `FLT-04`, `ADC_V19` cross-check
+
+> [!TIP]
+> **Physical Intuition (`sys03` — Why a Clamp Diode Can Pump Up a Linear Regulator):**
+> Most LDOs like `AMS1117` can only **source** current — they cannot **sink** it backwards. If a fault pushes `2 mA` through a `BAT54S` clamp *into* a `3.3 V` rail while the load is sleeping at `2 mA` (or less), the excess current charges `C503` upward and raises the *entire* `3.3 V` rail! That is why `sys03` tests simultaneous high-voltage faults against a lightly loaded, non-sinking LDO.
 * **Coupled Blocks:** `int02_adc_estop_clamps` (`R109/R110/C115` + `D104` `BAT54S`, `R204/R210/C202` `ESTOP_OK`, `R307/R308/C311` `ADC_V19`) + `int04_3v3_ldo_crowbar` (**lightly loaded `10 mA` non-sinking `U501` `AMS1117-3.3`**, `C503`/`C504`, `F501`, `D501` `1N4730A`) + `adc_pin_esd.inc` on `BUS_VOLTAGE` (`ADS1115`), `ESTOP_OK` (`GPIO15`), and `ADC_V19` (`GPIO6`).
 * **Hazard Mechanism:** When a `48 V` surge (`94 V`) drives current through `R109` (`200k`) into `D104`'s upper Schottky diode (`BUS_VOLTAGE → 3.3V`), or when a `12 V` buck fault (`21–25 V`) injects ESD current from `ESTOP_OK` into the MCU/clamp rail, a lightly loaded linear regulator (`AMS1117` cannot sink current!) can be pumped upward above `3.6 V`, cascading damage across `ADS1115` and every `3.3 V`-pulled ESP32 GPIO.
 * **Stimulus & Runs (Baseline + Post-Remediation):**

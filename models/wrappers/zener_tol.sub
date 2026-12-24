@@ -11,10 +11,11 @@ R_open K K_int {if(open_fault>0.5, 1G, 1m)}
 Xcore A K_int SMBJ20A
 .ends SMBJ20A_TOL
 
-* BAT54S_TOL: Terminals A_LOW K_HIGH COM; positive vf_err increases clamp threshold on upper rail diode.
+* BAT54S_TOL: Terminals A_LOW K_HIGH COM; positive vf_err increases Vf of both diodes symmetrically.
 .subckt BAT54S_TOL A_LOW K_HIGH COM vf_err=0
-V_vf COM_int COM DC {vf_err}
-Xcore A_LOW K_HIGH COM_int BAT54S
+V_vf_lo A_LOW A_low_int DC {vf_err}
+V_vf_hi K_hi_int K_HIGH DC {vf_err}
+Xcore A_low_int K_hi_int COM BAT54S
 .ends BAT54S_TOL
 
 * TVS_1_5KE15A_TOL: Terminals A K

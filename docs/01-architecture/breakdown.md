@@ -1,21 +1,22 @@
----
-dg-publish: true
----
 # Larry PDB — Functional Breakdown & Testbench Partitioning
 
-This document defines the functional architecture, 100% component accounting, cross-domain interface boundaries, testbench decomposition (`CIR-U01`–`CIR-SYS03`), and parasitic/grounding modeling baseline for **Larry PDB (`PDB_MERGED`, Rev A, 8 sheets, 231 components, 126 nets)**. All partitioning and modeling rules follow [Standards Tailoring](../standards.md) (`TOR-2013-00297`, *Effective FMEAs* Ch. 5, and `ngspice` DUT isolation).
+This document defines the functional architecture, 100% component accounting, cross-domain interface boundaries, testbench decomposition (`CIR-U01`–`CIR-SYS03`), and parasitic/grounding modeling baseline for **Larry PDB (`PDB_MERGED`, Rev 2 / `v2.1.0`, 7 active sheets + root, 273 unique non-power RefDes components)**. All partitioning and modeling rules follow [Standards Tailoring](../standards.md) (`TOR-2013-00297`, *Effective FMEAs* Ch. 5, and `ngspice` DUT isolation).
+
+> [!TIP]
+> **Physical Intuition — Why split one PCB into 13 tiny circuits?**
+> If you simulate all 273 parts together, a microsecond hot-plug spike on the `48 V` rail fights with millisecond thermal ramps on `19 V` and kilohertz feedback loops on `3.3 V` — the solver either stalls or hides local failures. Partitioning lets every critical rail run in under a second so we can hammer it with hundreds of tolerance and fault sweeps!
 
 ---
 
 ## 1. System Power, Protection & Grounding Architecture
 
-### 1.1 Block & Boundary Diagram (`PDB_MERGED` Current Netlist)
+### 1.1 Block & Boundary Diagram (`PDB_MERGED` Rev 2)
 
 ```mermaid
 flowchart LR
     subgraph EXT["Off-Board Sources & Loads (Outside PDB Boundary)"]
         BATT["13S Li-Ion Pack (54.6V max)<br/>+ F103 63A DC Breaker"]
-        B19["Off-Board 48->19V Buck"]
+        B19["Off-Board 48->19V Bucks<br/>(Split: Jetson & ProDesk)"]
         B12["Off-Board 48->12V Buck"]
         B5["Off-Board 48->5V Buck"]
         F_ARM["Off-Board 2x 32A gPV Fuses<br/>(via M5 Lugs J107-J110)"]
@@ -26,33 +27,33 @@ flowchart LR
         R5V_MOD["Off-Board 5V Relay (J408/J409)<br/>+ 4x Robot Logic Boards (J410-J413)"]
     end
 
-    subgraph PDB["Larry PDB (PDB_MERGED — 231 On-Board Parts)"]
-        subgraph S2["Sheet 2: MOTOR_RAIL_48V (48 parts)"]
-            M48["J103 XT90-S -> U104 -> 48V_ACTUATOR<br/>C103/C109 (2x470uF) + D103 (SMCJ58A)<br/>U101/U102 -> J107-J110 -> D101/D102"]
-            SENSE48["BUS_VOLTAGE (200k/10k + D104 BAT54S)<br/>3x ACS758 (/2) -> J104 ADS1115 (I2C)<br/>TH101 NTC -> GPIO1"]
+    subgraph PDB["Larry PDB (PDB_MERGED Rev 2 — 273 On-Board Parts)"]
+        subgraph S2["MOTOR_RAIL (59 parts)"]
+            M48["J103 XT90-S -> U104 -> 48V_ACTUATOR<br/>C103/C109 (2x470uF) + R112/C116 Damper<br/>U101/U102 -> J107-J110 -> C117-C123 + D101-D103 (SMCJ58A)<br/>R111 = 33k 1206"]
+            SENSE48["BUS_VOLTAGE (200k/10k + D104 BAT54S)<br/>3x ACS758 (/2 + D105-D107) -> J104 ADS1115 (I2C)<br/>R104/R105 = 10k; TH101 NTC -> GPIO1"]
             NT["NT101 NetTie_2<br/>(ONLY GNDA <-> GNDPWR Join)"]
         end
 
-        subgraph S5["Sheet 5: 19V_RAIL (61 parts)"]
-            OVP19["J301 XT60 -> C301/D301 (SMBJ20A)<br/>F302 5A -> ProDesk OVP (Q303, 21.0V)<br/>F303 3A -> Jetson OVP (Q301, 19.76V)"]
-            SENSE19["PWR_OK (100k/18k) -> GPIO10/21<br/>ADC_V19 (100k/12k), ADC_V5 (10k/10k)<br/>ACS712-05B (x2/3) -> GPIO4/5"]
+        subgraph S5["rail_19v (81 parts)"]
+            OVP19["J301 -> 19V_JET_BUS (D301 SMBJ22A, Q301, RV301)<br/>J304 -> 19V5_PD_BUS (D308 SMBJ22A, Q303, RV302)<br/>Hyst (R331-334) + OVP Jumpers (J305/J308)"]
+            SENSE19["PWR_OK (100k/18k) -> GPIO10/21<br/>ADC_V19 (100k/12k + D304), ADC_V5 (10k/10k + D306)<br/>ACS712-05B (+ D305/D307) -> GPIO4/5"]
         end
 
-        subgraph S3["Sheet 3 & 4: 12V_RAIL (56) + ESTOP_ONOFF (11)"]
-            R12["J205 XT60 -> F206 25A -> 12V_BUCK<br/>ACS712-30A (x2/3) -> D201 (1.5KE15A)<br/>3x 7.5A ATO + 470uF; TH201 -> GPIO2"]
+        subgraph S3["THE_12V (57) + ESTOP_ONOFF (12)"]
+            R12["J205 XT60 -> F206 25A -> 12V_BUCK<br/>ACS712-30A (x2/3 + D203) -> D201 (1.5KE15A)<br/>3x 7.5A ATO + 470uF; TH201 -> GPIO2"]
             DRV12["3x Fail-Safe Drivers (GNDPWR)<br/>PN2222A + BC557 (Active-HIGH)"]
-            ESTOP["F205 0.75A PTC -> ESTOP_LOOP<br/>R204/R210 (33k/10k) -> ESTOP_OK (GPIO15)<br/>J211 ON/OFF Btn -> GPIO16"]
+            ESTOP["F205 0.75A PTC -> ESTOP_LOOP<br/>R204/R210 (33k/10k + D202) -> ESTOP_OK (GPIO15)<br/>J211 ON/OFF Btn -> GPIO16"]
         end
 
-        subgraph S6["Sheet 6: 5V_RAIL (37 parts)"]
-            R5["J405 XT60 -> F407 7.5A -> D402 (SMBJ6.0A) -> 5V<br/>Q401 (2N7002 on GNDA) -> J409 (GNDPWR)<br/>F402 4A -> 4x 0.75A PTC + LEDs"]
+        subgraph S6["5V_Rail (38 parts)"]
+            R5["J405 XT60 -> F407 7.5A -> D402 (SMBJ6.0A) -> 5V<br/>Q401 (2N7002 on GNDA) -> J409 (GNDPWR)<br/>F402 4A -> 4x 0.75A PTC + LEDs; D403 BAT54S"]
         end
 
-        subgraph S7["Sheet 7: 3V3_RAIL (12 parts, GNDA)"]
-            LDO33["U501 AMS1117-3.3 (C501 10uF, C503 22uF Ta)<br/>-> F501 0.5A PTC -> D501 1N4730A (3.9V) -> 3.3V"]
+        subgraph S7["3V3_Rail (20 parts, GNDA)"]
+            LDO33["U501 AMS1117-3.3 (C501 10uF 50V X7R,<br/>C503 22uF 16V Al-Elec) -> F501 WT-1206-050<br/>-> Active SCR Crowbar (Q501 BT151-600R, U502 TL431, Q502 BC557)"]
         end
 
-        subgraph S8["Sheet 8: MCU (6 parts, GNDA)"]
+        subgraph S8["MCU (6 parts, GNDA)"]
             ESP["5V -> F601 0.5A PTC -> D601 SS34 -> 5V_ESP<br/>ESP32-S3-DevKitC-1 (J601/J602)<br/>(Own internal 3.3V reg; NOT tied to PDB 3.3V)"]
         end
     end
@@ -60,7 +61,7 @@ flowchart LR
     BATT -->|"E: 48V / 63A"| M48
     M48 <-->|"E: 48V_L/RARM"| F_ARM
     M48 -->|"E: 48V Fused"| ARMS
-    B19 -->|"E: 19V / 10A"| OVP19
+    B19 -->|"E: Split 19V"| OVP19
     OVP19 -->|"E: OVP-Protected"| COMP
     B12 -->|"E: 12V / 20A"| R12
     R12 -->|"E: 12V_BUCK"| ESTOP
@@ -81,25 +82,27 @@ flowchart LR
 ```
 
 > [!NOTE]
-> **Schematic Revision Delta (`MOTOR_RAIL.kicad_sch` vs. `PDB_Safety_Revision_Report.pdf`):**
-> In the live netlist ([MOTOR_RAIL.kicad_sch](../../circuits/PDB_MERGED/MOTOR_RAIL.kicad_sch)), the 4 off-board documentation symbols (`BT101`, `F103`, `F101`, `F102`) were replaced by 4 on-board M5 ring-lug terminals (`J107–J110`) placed **upstream of `J101`/`J102` and `D101`/`D102`**:
-> `48V_ACTUATOR` (`C103–C106`, `C109–C112`, `D103`) → `U101`/`U102` → `48V_LARM`/`48V_RARM` → `J107`/`J109` → *[off-board 32 A gPV fuse]* → `J108`/`J110` → `48V_LARM_FUSED`/`48V_RARM_FUSED` → `D101`/`D102` + `J101`/`J102`.
-> Consequently, `D103` directly shunts `C103`/`C109` on `48V_ACTUATOR`, whereas `D101`/`D102` sit downstream of `U101`/`U102` and the external fuse loops (critical for `int05_48v_hotplug_tvs` and `FLT-08`).
+> **Schematic Rev 2 Highlights (Cross-Checked Against `PDB_MERGED_BOM_safety.csv`, 273 Parts):**
+> - **Total `BAT54S` dual-Schottky clamps:** **11** (`D104–D107`, `D202–D203`, `D304–D307`, `D403`) — protecting every external/internal ADC and E-stop pin.
+> - **Split `19 V` input & calibration:** `19V_JET_BUS` (`D301 SMBJ22A`, `RV301`) and `19V5_PD_BUS` (`D308 SMBJ22A`, `RV302`) with positive-feedback hysteresis (`R331–R334`) and OVP jumpers (`J305`/`J308`).
+> - **`48 V` damping & arm release:** `R112` (`0.22 Ω 7 W`) + `C116` (`47 µF 100 V`), `R111 = 33 kΩ 1206`, and post-fuse arm caps `C117–C123` (`4×470 µF` + `2×4.7 µF 100 V`).
+> - **`3.3 V` active SCR crowbar:** `Q501` (`BT151-600R`), `U502` (`TL431` TO-92), `Q502` (`BC557`), `C501` (`10 µF 50 V X7R 0805`), `C503` (`22 µF 16 V Al-Elec`), `F501` (`WT-1206-050 0.5A`).
 
 ### 1.2 100% Schematic Component Accounting (`TOR-2013-00297 §3.D`)
 
-Every component in `PDB_MERGED` (`231` total across Sheets 2–8; Root Sheet 1 holds hierarchy only) is explicitly assigned to a verification testbench or an out-of-SPICE inspection/derating audit so **zero parts are omitted**:
+Every component in `PDB_MERGED` Rev 2 (**`273` unique non-power RefDes** — `0` discrepancies between schematics and [PDB_MERGED_BOM_safety.csv](../../circuits/PDB_MERGED/PDB_MERGED_BOM_safety.csv)) is assigned to a verification testbench or an out-of-SPICE inspection/derating audit:
 
-| Sheet | Parts | Functional Sub-Blocks | Primary Verification Assignment | Non-SPICE / Auxiliary Coverage |
+| Sheet File | Parts | Functional Sub-Blocks | Primary Verification Assignment | Non-SPICE / Auxiliary Coverage |
 | :--- | :---: | :--- | :--- | :--- |
-| **2 — `MOTOR_RAIL_48V`** | 48 | 48 V input/bulk caps/TVS (`J103`, `C103–C106`, `C109–C112`, `D101–D103`, `J101–J102`, `J107–J110`); current & voltage sense (`U101/102/104`, `R101–R110`, `C101/102/107/108/113–115`, `D104`, `J104`); NTC (`TH101/R130/C120`); star tie (`NT101`); indicator (`R111/LED101/TP101–102`) | `CIR-INT05` (48 V hot-plug/LC/TVS), `CIR-INT02` (`BUS_VOLTAGE`/`D104`, `ACS758` dividers, `TH101`), `CIR-SYS01` (`NT101`), `CIR-SYS03` (`D104` back-feed) | `R111`/`LED101` DC stress (`int05` `.op`); `J101–J103`, `J107–J110` ampacity & XT60/XT90 polarity (`I + A`) |
-| **3 — `12V_RAIL`** | 56 | 12 V input/TVS/fuses/reservoirs (`J205`, `F206`, `C201`, `D201`, `F202–F204`, `C208–C213`, `J201–J203`, `J213–J215`); 3× relay drivers (`Q201–Q206`, `R201–R203`, `R211–R213`, `R224–R226`, `R228–R236`, `J212`); current/NTC sense (`J216–J217`, `R205/R206/C206`, `TH201/R237/C216`); indicator (`R227/LED201/TP201–202`) | `CIR-INT03` (relay drivers), `CIR-INT02` (`ACS712-30A` & `TH201`), `CIR-SYS02` (brownout fail-safe) | `R227`/`LED201` DC stress (`int03` `.op`); `F202–F204`, `F206` Python $I^2t$ check; `J205` XT60 polarity (`I`) |
-| **4 — `ESTOP_ONOFF`** | 11 | E-stop loop (`F205`, `J206`, `J207`, `TP204`); `ESTOP_OK` divider (`R204/R210/C202`); ON/OFF button (`J211`, `R214/R215/C214`) | `CIR-INT02` (`ESTOP_OK` clamp fault `FLT-03`), `CIR-SYS02` (E-stop sequencing), `CIR-SYS03` (`12V_BUCK` fault propagation) | `F205` PTC curve (`A`); stray `ON_OFF_BTN` label tracked for schematic cleanup (`I`) |
-| **5 — `19V_RAIL`** | 61 | Input filter (`J301`, `C301–C303`, `D301`, `TP300–301`); Jetson & ProDesk OVP cut-offs (`F302–F303`, `Q301–Q304`, `U301–U302`, `D302–D303`, `R315–R330`, `C304–C307`, `C315–C316`, `J302–J303`, `R301–R302`, `LED301–302`, `TP302–303`); voltage/current monitors (`R307–R314`, `C311–C314`, `J306–J307`) | `CIR-INT01` (Priority 1 OVP + `PWR_OK` + input LC + `F302/F303` short), `CIR-INT02` (`ADC_V19`/`ADC_V5`/`ACS712-05B`), `CIR-SYS01` (ground bounce) | `F302`/`F303` Python $I^2t$ check; `IRF4905` vs. `IRF9540N` thermal/SOA comparison (`S + A`) |
-| **6 — `5V_RAIL`** | 37 | 5 V input/TVS/caps (`J405`, `F407`, `D402`, `C403–C405`, `R405`, `LED401`, `TP401–402`); switched 5 V driver & split (`Q401`, `R403–R404`, `J406–J413`, `F402–F406`, `R406–R409`, `LED402–405`); current sense (`R401–R402`, `C401`) | `CIR-INT03` (`Q401` driver + `F402`/`F403` branch), `CIR-INT02` (`5V_RAIL_CURRENT`), `CIR-SYS01` (`Q401` `GNDA` vs. `J409.2` `GNDPWR`), `CIR-SYS02` | `F402`, `F403–F407` Python PTC/fuse curves (`A`); `LED401–405` DC stress (`int03` `.op`) |
-| **7 — `3V3_RAIL`** | 12 | LDO & tantalum caps (`U501`, `C501–C504`); crowbar protection (`F501`, `D501`); output/LED (`R501`, `LED501`, `TP501–502`, `J501`) | `CIR-INT04` (ESR stability + `FLT-05` crowbar), `CIR-SYS02`, `CIR-SYS03` (non-sinking `3.3V` back-feed) | `C501`/`C503` tantalum `50%` voltage rating inspection (`I`); `F501` vs. `D501` Python thermal curve (`A`) |
-| **8 — `MCU`** | 6 | ESP32-S3 sockets (`J601`, `J602`); anti-backfeed power entry (`F601`, `D601`, `C601–C602`) | Modeled as non-ideal ESD pin boundary (`adc_pin_esd.inc`) in `CIR-INT02`, `CIR-INT04`, `CIR-SYS02`, `CIR-SYS03` | Pin assignment & strap/ADC1 compliance audit (`I`); `D601` Schottky hot leakage (`A`) |
-| **Total** | **231** | **24 cross-sheet global nets, 126 total nets** | **5 Unit + 5 Integration + 3 System DUTs** | **100% accounted for** |
+| **`PDB_MERGED.kicad_sch`** *(Root)* | **0** | Hierarchy root sheet only | ERC & netlist integration check (`0` errors, `0` warnings) | Sheet connectivity audit (`I`) |
+| **`MOTOR_RAIL.kicad_sch`** | **59** | 48 V input/bulk/damper/TVS (`J103`, `C103–C106`, `C109–C112`, `R112/C116`, `C117–C123`, `D101–D103`, `J101–J102`, `J107–J110`); current & voltage sense (`U101/102/104`, `R101–R110`, `D104–D107`, `J104`); `R104/105=10k`; NTC (`TH101/R130/C120`); star tie (`NT101`); indicator (`R111=33k`, `LED101`, `TP101–102`) | `CIR-INT05`, `CIR-INT02`, `CIR-SYS01`, `CIR-SYS03` | `R111`/`LED101` DC stress (`int05` `.op`); `J101–J103`, `J107–J110` ampacity & XT60/XT90 polarity (`I + A`) |
+| **`THE_12V.kicad_sch`** | **57** | 12 V input/TVS/fuses/reservoirs (`J205`, `F206`, `C201`, `D201`, `F202–F204`, `C208–C213`, `J201–J203`, `J213–J215`); 3× relay drivers (`Q201–Q206`); current/NTC sense + `D203` (`BAT54S`) | `CIR-INT03`, `CIR-INT02`, `CIR-SYS02` | `R227`/`LED201` DC stress (`int03` `.op`); `F202–F204`, `F206` Python $I^2t$ check; `J205` XT60 polarity (`I`) |
+| **`ESTOP_ONOFF.kicad_sch`** | **12** | E-stop loop (`F205`, `J206`, `J207`, `TP204`); `ESTOP_OK` divider + `D202` (`BAT54S`); ON/OFF button (`J211`, `R214/R215/C214`) | `CIR-INT02` (`FLT-03`), `CIR-SYS02`, `CIR-SYS03` | `F205` PTC curve (`A`); ERC clean (`ECO-10` closed) |
+| **`rail_19v.kicad_sch`** | **81** | Split inputs (`J301` `19V_JET_BUS`, `J304` `19V5_PD_BUS`), `C301/C308`, `D301/D308` (`SMBJ22A`); Jetson & ProDesk OVP with hysteresis (`R331–334`), trimmers (`RV301–302`), jumpers (`J305/J308`); monitors + `D304–D307` (`BAT54S`) | `CIR-INT01`, `CIR-INT02`, `CIR-SYS01`, `CIR-SYS03` | `F302`/`F303` Python $I^2t$ check; `IRF4905` vs. `IRF9540N` comparison (`S + A`); `C301/C308` `35 V` rating FAIL flagged (`ECO-01`/Additional) |
+| **`5V_Rail.kicad_sch`** | **38** | 5 V input/TVS/caps (`J405`, `F407`, `D402`, `C403–C405`, `R405`, `LED401`); switched 5 V driver & split (`Q401`, `F402–F406`, `LED402–405`); current sense + `D403` (`BAT54S`) | `CIR-INT03`, `CIR-INT02`, `CIR-SYS01`, `CIR-SYS02` | `F402`, `F403–F407` Python PTC/fuse curves (`A`); `LED401–405` DC stress |
+| **`3V3_Rail.kicad_sch`** | **20** | LDO (`U501`), `C501` (`10uF 50V X7R 0805`), `C503` (`22uF 16V Al-Elec`), `C502/C504`, `F501` (`WT-1206-050`), active SCR crowbar (`Q501 BT151-600R`, `U502 TL431`, `Q502 BC557`, `R502–R507`), `R501`/`LED501` | `CIR-INT04`, `CIR-SYS02`, `CIR-SYS03` | `U502` TO-92 pinout check (`I`); `C503` ESR window check (`S + T`); `U501` Cu thermal path (`A + I`) |
+| **`MCU.kicad_sch`** | **6** | ESP32-S3 sockets (`J601`, `J602`); anti-backfeed power entry (`F601`, `D601`, `C601–C602`) | Modeled as `adc_pin_esd.inc` boundary in `CIR-INT02/04`, `CIR-SYS02/03` | Pin assignment & strap/ADC1 compliance audit (`I`); `D601` Schottky hot leakage (`A`) |
+| **Total** | **273** | **All 7 active sheets + root (`0` mismatches vs. BOM)** | **5 Unit + 5 Integration + 3 System DUTs** | **100% accounted for** |
 
 ---
 
@@ -203,10 +206,11 @@ Verified directly from the exported `PDB_MERGED` netlist (`126` nets). Currently
 
 ---
 
-## 5. Pre-Extraction Schematic Notes & Open Architectural Gaps
+## 5. Rev 2 Schematic Status & Open Architectural Items
 
-1. **Stale Pre-Edit Artifacts in `circuits/PDB_MERGED/`:** `PDB_Safety_Revision_Report.pdf`, `PDB_Final_BOM.pdf`, `PDB_MERGED_BOM_safety.csv`, and `PDB_MERGED-erc_safety.rpt` predate the `MOTOR_RAIL.kicad_sch` `J107–J110` fuse-terminal edit, and `ESTOP_ONOFF.kicad_sch` contains one stray dangling global label `ON_OFF_BTN` (`1` ERC error under KiCad 10.0.7). Tracked for sign-off cleanup in [docs/implementation/README.md](../implementation/README.md).
-2. **Additional High-Risk Architectural Findings to Verify in SPICE:**
-   - **`ADC_V19` (`R307` `100k` / `R308` `12k` → `GPIO6`):** Unclamped against a `54.6 V` 19 V buck short (`5.85 V` open-circuit Thevenin through `10.7 kΩ`) — included in `CIR-INT02` / `CIR-SYS03` ESD current audit.
-   - **19 V OVP Secondary Stress (`FLT-01`):** At `54.6 V`, besides `IRF4905` $V_{DS}$ (`-55 V` max), `R319/R327` (`4.7k` 0805, `~0.56 W`), `R320/R328` (`10k` 0805, `~0.30 W`), `BC557` ($V_{CEO}=-45\text{ V}$), and `TL431` ($V_{KA,\max} \approx 36\text{ V}$) must all be audited in `CIR-INT01`.
-3. **Out-of-SPICE Priority A System Gaps:** Tracked formally in [docs/02-requirements/gaps.md](../02-requirements/gaps.md) (48 V arm power not cut by E-stop, missing 3rd pin E-stop feed on `J410`/`J411`, missing hardware E-stop reset latch, 48 V regen over-voltage vs. `60 V` motor limit, and `54.6 V` 13S full charge vs. `54 V` Damiao limit).
+1. **`ECO-10` Closed (`PDB_MERGED-erc_safety.rpt`):** Stray `ON_OFF_BTN` global label and the 6 library symbol mismatches are fixed (`0 errors, 0 warnings` in `kicad-cli 9.0.9`). `PDB_MERGED_BOM_safety.csv` (`273` parts) matches the live schematic sheets 1:1.
+2. **Resolved in Rev 2 SPICE (`CLOSED IN SPICE`):** `BAT54S` clamps on all ADC/E-stop/sensor pins (`ECO-04`, `FLT-09`), active SCR crowbar + `C501`/`C503` cap upgrades (`ECO-05`), `R111 = 33 kΩ` (`ECO-06`), `48 V` arm bulk caps resolving `GAP-A-04` (`56.19 V ≤ 60 V`, `ECO-07`), and `R112/C116` input damper (`Additional INT05`).
+3. **Remaining Open Rev 2 Hardware Items (see [Report 04](../../results/reports/04-recommendations.md)):**
+   - **`Q301`/`Q303` (`IRF4905`) & `R319/R320/R327/R328` (`0805`):** Sustained `FLT-01` `54.6 V` buck short still fails derating (`ECO-01`, `ECO-02`).
+   - **`C301`/`C308` (`470 µF 35 V`):** Exposed to `53.3–54.6 V` (`156%` AMR) during `FLT-01` — upgrade to `>= 63 V` before lifting the safety hold.
+   - **Out-of-SPICE Priority A/B/C gaps:** Tracked formally in [docs/02-requirements/gaps.md](../02-requirements/gaps.md).

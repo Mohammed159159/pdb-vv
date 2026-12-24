@@ -368,7 +368,7 @@ def run() -> bool:
         w.writerows(rows)
 
     print(f"TC-SYS02-SEQ: {len(rows)} scenarios saved to results/metrics/sys02_sequencing.csv")
-    return True
+    return all(r["status"] == "PASS" for r in rows)
 
 
 if __name__ == "__main__":

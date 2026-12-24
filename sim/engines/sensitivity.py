@@ -33,6 +33,25 @@ class ParameterSpec:
     to_type: str = "random"
     abs_min: float | None = None
     abs_max: float | None = None
+    phys_min: float | None = None
+    phys_max: float | None = None
+
+    @property
+    def is_temp_sensitive(self) -> bool:
+        """Return True if this parameter declares any temperature drift term."""
+        return (
+            self.tt_ppm_per_c != 0.0
+            or self.tt_neg != 0.0
+            or self.tt_pos != 0.0
+        )
+
+    def clamp_physical(self, value: float) -> float:
+        """Clamp a sampled value to explicit physical bounds (if configured)."""
+        if self.phys_min is not None and value < self.phys_min:
+            value = self.phys_min
+        if self.phys_max is not None and value > self.phys_max:
+            value = self.phys_max
+        return float(value)
 
     def eol_bounds(
         self,
@@ -42,7 +61,12 @@ class ParameterSpec:
     ) -> tuple[float, float]:
         """Compute (P_min, P_max) at temp_c using TOR-2013-00297 Level-1 EVA or RSS."""
         if self.abs_min is not None and self.abs_max is not None:
-            return float(self.abs_min), float(self.abs_max)
+            lo, hi = float(self.abs_min), float(self.abs_max)
+            if lo > hi:
+                raise ValueError(
+                    f"Invalid abs_min > abs_max for '{self.name}': {lo} > {hi}"
+                )
+            return self.clamp_physical(lo), self.clamp_physical(hi)
 
         dt = temp_c - t_nom_c
         tcr_shift = self.tt_ppm_per_c * 1e-6 * dt
@@ -72,8 +96,14 @@ class ParameterSpec:
 
         if self.mode == "offset":
             base = abs(self.nominal) if self.nominal != 0.0 else 1.0
-            return -base * frac_neg, +base * frac_pos
-        return self.nominal * (1.0 - frac_neg), self.nominal * (1.0 + frac_pos)
+            lo, hi = -base * frac_neg, +base * frac_pos
+        else:
+            lo, hi = self.nominal * (1.0 - frac_neg), self.nominal * (1.0 + frac_pos)
+
+        lo_c, hi_c = self.clamp_physical(lo), self.clamp_physical(hi)
+        if lo_c > hi_c:
+            lo_c, hi_c = hi_c, lo_c
+        return lo_c, hi_c
 
 
 def load_param_specs(raw_specs: list[dict]) -> list[ParameterSpec]:

@@ -125,7 +125,6 @@ def export_target(scope: str, target: str) -> Path:
 
         tokens = s.split()
         ref = tokens[0]
-        ref_base = ref[1:] if ref.startswith(("X", "Q", "D", "R", "C", "L")) and len(ref) > 1 and ref[0] != ref[1] else ref
 
         # Handle fuse placeholder R/X lines
         for f_ref, f_val in fuse_shorts.items():
@@ -144,7 +143,8 @@ def export_target(scope: str, target: str) -> Path:
         # Handle explicit active-device wrapper rewrites declared in config.yaml
         matched_rewrite = None
         for rw_ref, rw_cfg in device_rewrites.items():
-            if ref.lstrip("XQDxqd").upper() == rw_ref.upper() or ref.upper() == rw_ref.upper():
+            norm_ref = re.sub(r"^X(?=[A-Z])", "", ref.upper())
+            if norm_ref == rw_ref.upper() or ref.upper() == rw_ref.upper():
                 matched_rewrite = (rw_ref, rw_cfg)
                 break
         if matched_rewrite:
@@ -187,11 +187,19 @@ def export_target(scope: str, target: str) -> Path:
 
         # Fallback: sanitize net names on remaining SPICE lines
         cleaned_toks = [ref]
-        for tok in tokens[1:]:
-            if "=" in tok or tok.startswith("{"):
+        param_start = next(
+            (i for i, t in enumerate(tokens[1:], start=1) if "=" in t or t.startswith("{")),
+            len(tokens),
+        )
+        for idx, tok in enumerate(tokens[1:], start=1):
+            if idx >= param_start:
                 cleaned_toks.append(tok)
-            else:
+            elif idx == param_start - 1 and param_start > 2:
                 cleaned_toks.append(tok[1:] if tok.startswith("/") else tok)
+            else:
+                node = _clean_net(tok, ports_set)
+                seen_nets.add(node)
+                cleaned_toks.append(node)
         body_lines.append(" ".join(cleaned_toks))
 
     missing_ports = [p for p in ports if p not in seen_nets]

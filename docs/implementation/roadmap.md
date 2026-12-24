@@ -6,33 +6,33 @@ This roadmap tracks planned improvements to the verification and validation (V&V
 
 Electronics recommendations are intentionally kept out of this document so that pipeline scope does not get confused with circuit fix scope.
 
-## Planned: V&V methodology and evidence-integrity review
+## `v2.1.0` V&V Methodology & Evidence-Integrity Upgrade
 
-**Status:** Planned  
-**Gate:** before any "V&V complete" claim for Hardware Revision 1, and before Hardware Revision 2 baseline
+**Status:** In Progress / Completed (Pipeline & Docs in `v2.1.0`; Hardware HIL & Rev 3 ECOs remain open)  
+**Gate:** completed before any Rev 3 hardware baseline or "V&V complete" claim
 
-Items identified during the `v1.0.1` documentation work:
+Items from the `v1.0.1` audit — updated honestly for **`v2.1.0`**:
 
 1. **Report pipeline integrity**
-   - Add schema validation for `results/metrics/*.csv` so missing keys fail loudly instead of silently printing `?` or `0`.
-   - Make report composition idempotent and per-slice safe so `append_sliceN_reports()` cannot duplicate sections if re-run.
-   - Wire ratings and derating limits from `models/tolerances.yaml` instead of hardcoding them in report rows.
+   - [x] **Done (`v2.1.0`):** Add schema validation & strict checks for `results/metrics/*.csv` so missing keys fail loudly instead of silently printing `?` or `0`.
+   - [x] **Done (`v2.1.0`):** Make report composition idempotent and metrics-sourced.
+   - [x] **Done (`v2.1.0`):** Wire ratings and derating limits from `models/tolerances.yaml` (incl. `thyristor_scr` for `Q501`).
 
 2. **Traceability coverage**
-   - Bidirectional audit: requirement ↔ test ↔ metric ↔ report row ↔ ECO.
-   - Catch orphans (requirement without test, test without metric, metric without report row, report finding without action).
+   - [x] **Done (`v2.1.0`):** Add strict bidirectional audit script (`scripts/audit_traceability.py --strict`) and pipeline tests (`tests/pipeline/`).
+   - [x] **Done (`v2.1.0`):** Uncollapse `Verifies:` ranges in `docs/03-tests/integration.md` so every `REQ-*` ID appears explicitly.
 
 3. **Method consistency**
-   - One documented rule set for steady-state vs fault vs pulse derating (the R109 case exposed that this rule is currently implicit).
-   - Defined status semantics (`PASS` / `FAIL` / `FLAG` / `CHECK`) and evidence provenance per reported item.
+   - [x] **Done (`v2.1.0`):** Document steady-state vs. fault-duration vs. pulse derating rules and canonical status semantics (`PASS`, `SIM_PASS (HIL PENDING)`, `FLAG`, `FAIL`, `OPEN`) in [docs/standards.md](../standards.md).
 
-4. **Simulation credibility**
-   - Record model provenance, tolerance assumptions, corner coverage, timestep/convergence sensitivity, and run-to-run repeatability.
-   - Keep simulation and hardware-qualification evidence classes separated; do not treat a simulation result as hardware qualification.
+4. **Documentation & repository hygiene (`v2.1.0`)**
+   - [x] **Done (`v2.1.0`):** Add [ONBOARDING.md](../ONBOARDING.md), [GLOSSARY.md](../GLOSSARY.md), [resources/README.md](../resources/README.md), and Mermaid diagrams in `docs/01-architecture/diagrams/`.
+   - [x] **Done (`v2.1.0`):** Strip legacy Digital Garden YAML frontmatter from all `docs/**/*.md` files (`0` remaining) and clean stale ERC/lock/backup clutter from `circuits/PDB_MERGED/`.
 
-5. **Hardware qualification boundary**
-   - Explicitly state what remains unqualified by simulation (for example: C301 terminal peak under FLT-01, R109 pulse rating, U501 thermal path with load envelope).
-   - Scope what the HIL campaign must cover before the safety hold can be fully released.
+5. **Remaining open items (Hardware / Rev 3 ECOs — NOT closed by `v2.1.0`):**
+   - [ ] **Open:** Complete physical HIL bench bring-up ([Report 03](../../results/reports/03-hil-bench-bringup-protocol.md)) to promote `SIM_PASS (HIL PENDING)` requirements to hardware-verified `PASS`.
+   - [ ] **Open:** Execute remaining Rev 2 electronics ECOs tracked in [Report 04](../../results/reports/04-recommendations.md) (`ECO-01` `IRF4905`, `ECO-02` `0805` clamp R, `ECO-03` `RV301` trim/TL431B, `C301`/`C308` `>= 63 V`, `ECO-08` `NT101`, `ECO-09` `VDD_ESP` skew, `R112` surge rating, `U501` Cu thermal path).
+   - [ ] **Open:** Close Priority A out-of-SPICE safety blockers (`GAP-A-01`, `GAP-A-02`, `GAP-A-03`, `GAP-A-05`, and HIL confirmation of `GAP-A-04`).
 
 ## Release policy (per `docs/implementation/README.md`)
 

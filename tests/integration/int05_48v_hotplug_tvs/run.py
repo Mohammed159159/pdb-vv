@@ -10,6 +10,7 @@ import yaml
 
 from sim.engines.faults import check_trap_ringing
 from sim.engines.ngspice_runner import REPO_ROOT, parse_wrdata, run_deck_text
+from sim.engines.schema import interpolate_ppp_limit, load_part_param_specs, load_tolerances
 
 WORK_DIR = REPO_ROOT / "results" / "raw" / "integration" / "int05_48v_hotplug_tvs"
 METRICS_DIR = REPO_ROOT / "results" / "metrics"
@@ -23,13 +24,11 @@ def _common_includes() -> str:
 
 
 def smcj58a_ppp_limit_w(tp_s: float) -> tuple[float, float]:
-    """Return (rated_ppp_w, derated_65pct_w) from Littelfuse SMCJ Figure 1 P_PP(t_p) curve."""
-    # Littelfuse SMCJ 1500 W curve (10/1000 us = 1 ms -> 1500 W), log-log interpolated
-    tp_pts = np.array([1e-6, 10e-6, 100e-6, 1e-3, 10e-3], dtype=float)
-    ppp_pts = np.array([30000.0, 10500.0, 4000.0, 1500.0, 600.0], dtype=float)
-    tp_clamped = float(np.clip(tp_s, tp_pts[0], tp_pts[-1]))
-    rated = float(np.exp(np.interp(np.log(tp_clamped), np.log(tp_pts), np.log(ppp_pts))))
-    return rated, 0.65 * rated
+    """Return (rated_ppp_w, derated_65pct_w) from models/tolerances.yaml SMCJ58A_D103 curve."""
+    tols = load_tolerances()
+    rated = interpolate_ppp_limit("SMCJ58A_D103", tp_s, tolerances=tols)
+    derate = float(tols["derating_limits"]["diode_zener_tvs"]["ppp_surge_max_ratio"])
+    return rated, derate * rated
 
 
 def _dut_cap_params(esr: str, c_scale: float, c116_esr: str | None = None, c116_scale: float | None = None) -> str:
@@ -311,7 +310,13 @@ def _run_flt08a_case(
     wave_rel: str | None = None,
 ) -> tuple[list[str], dict[str, float]]:
     cap_p = _dut_cap_params(esr, c_scale, c116_esr="100m" if esr == "50m" else "40m", c116_scale=c_scale)
-    wr_cmd = f"wrdata {wave_rel} v(V48_ACTUATOR) v(V48_LARM) i_inrush i_d103" if wave_rel else ""
+    tols = load_tolerances()
+    r112_rat = load_part_param_specs("R112_0R22_7W", tolerances=tols)["ratings"]
+    r112_p_lim = float(r112_rat["peak_overload_w"])
+    r112_e_lim = float(r112_rat["pulse_energy_max_j"])
+    raw_wave_rel = f"results/raw/integration/int05_48v_hotplug_tvs/{scenario.lower()}_{tmax}_wave.csv"
+    target_wave_rel = wave_rel if wave_rel else raw_wave_rel
+    wr_cmd = f"wrdata {target_wave_rel} v(V48_ACTUATOR) v(V48_LARM) i_inrush i_d103 p_r112"
     deck = f"""* TC-INT05-FLT: {scenario} (tmax={tmax})
 .include "sim/options/default_trap.inc"
 {_common_includes()}
@@ -354,12 +359,19 @@ X_dut V48_BATT_IN V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p}
 """
     res = run_deck_text(deck, WORK_DIR, f"{scenario.lower()}_{tmax}", timeout=120)
     m = res.measurements
+    dw = parse_wrdata(REPO_ROOT / target_wave_rel)
+    e_r112_j = float(np.trapezoid(dw["p_r112"], dw["time"]))
     v48_pk = float(m["v_48v_pk"])
     vlarm_pk = float(m["v_larm_pk"])
     iin_pk = float(m["i_inrush_pk"])
     pd103_pk = float(m["p_d103_pk"])
+    pr112_pk = float(m["p_r112_pk"])
 
-    if v48_pk > 80.0:
+    r112_ok = (pr112_pk <= r112_p_lim) and (e_r112_j <= r112_e_lim)
+    tvs_status = "N/A (no breakdown)" if pd103_pk < 1.0 else "CLAMPING"
+    if not r112_ok:
+        status = f"FAIL_R112_PULSE ({pr112_pk:.1f}W/{e_r112_j:.3f}J)"
+    elif v48_pk > 80.0:
         status = "FAIL_CAP_80V"
     elif v48_pk > 60.0 or vlarm_pk > 60.0:
         status = "PASS_CAP_FLAG_60V_MOTOR"
@@ -374,8 +386,10 @@ X_dut V48_BATT_IN V48_ACTUATOR V48_LARM V48_RARM 0 INT05_48V_HOTPLUG_TVS {cap_p}
         f"{pd103_pk:.4f}",
         "0.0000",
         "0.0000",
-        "975.0",  # 65% of 1500 W baseline
-        f"{float(m['p_r112_pk']):.2f}",
+        "N/A (no breakdown)" if pd103_pk < 1.0 else "975.0",
+        f"{pr112_pk:.2f}",
+        f"{e_r112_j:.5f}",
+        tvs_status,
         "PENDING",
         status,
     ]
@@ -394,7 +408,7 @@ def _run_flt08b_case(
     wave_rel: str | None = None,
 ) -> list[str]:
     """Simulate arm stall / load-dump release through harness/fuse inductance (l_fuse_uh in uH)."""
-    wr_cmd = f"wrdata {wave_rel} v(V48_ACTUATOR) v(V48_LARM) p_d103 p_d101 p_d102" if wave_rel else ""
+    wr_cmd = f"wrdata {wave_rel} v(V48_ACTUATOR) v(V48_LARM) p_d103 p_d101 p_d102 p_r112" if wave_rel else ""
 
     # DUT nominal L101/L102 = 100 nH (0.1 uH); scale to test 500 nH or 5 uH motor-lead fault
     l_scale = l_fuse_uh / 0.1
@@ -457,7 +471,7 @@ V_ctrl V_CTRL 0 PWL(0 5 50u 5 51u 0 300u 0)
 """
     raw_wave_rel = f"results/raw/integration/int05_48v_hotplug_tvs/{scenario.lower()}_wave.csv"
     if not wave_rel:
-        deck = deck.replace("quit 0", f"wrdata {raw_wave_rel} v(V48_ACTUATOR) v(V48_LARM) p_d103 p_d101 p_d102\n  quit 0")
+        deck = deck.replace("quit 0", f"wrdata {raw_wave_rel} v(V48_ACTUATOR) v(V48_LARM) p_d103 p_d101 p_d102 p_r112\n  quit 0")
         wave_to_read = REPO_ROOT / raw_wave_rel
     else:
         wave_to_read = REPO_ROOT / wave_rel
@@ -467,20 +481,34 @@ V_ctrl V_CTRL 0 PWL(0 5 50u 5 51u 0 300u 0)
     t = d["time"]
     p_tot = d["p_d103"] + d["p_d101"] + d["p_d102"]
     e_tvs_tot_j = float(np.trapezoid(p_tot, t))
+    e_r112_j = float(np.trapezoid(d["p_r112"], t))
     p_d101_pk = float(res.measurements["p_d101_pk"])
     p_d103_pk = float(res.measurements["p_d103_pk"])
+    pr112_pk = float(res.measurements["p_r112_pk"])
     v_48v_pk = float(res.measurements["v_48v_pk"])
     v_larm_pk = float(res.measurements["v_larm_pk"])
 
-    # Effective pulse width tp (50%-50% or E_pulse / P_pk)
-    p_max_dev = max(p_d101_pk, p_d103_pk, 1e-6)
-    p_d101_e = float(np.trapezoid(d["p_d101"], t))
-    tp_eff = max(p_d101_e / max(p_d101_pk, 1e-6), 1e-6)
-    _, ppp_65_w = smcj58a_ppp_limit_w(tp_eff)
+    tols = load_tolerances()
+    r112_rat = load_part_param_specs("R112_0R22_7W", tolerances=tols)["ratings"]
+    r112_ok = (pr112_pk <= float(r112_rat["peak_overload_w"])) and (e_r112_j <= float(r112_rat["pulse_energy_max_j"]))
 
-    tvs_ok = (p_d101_pk <= ppp_65_w) and (p_d103_pk <= ppp_65_w)
+    p_max_dev = max(p_d101_pk, p_d103_pk)
+    if p_max_dev < 1.0:
+        ppp_65_str = "N/A (no breakdown)"
+        tvs_status = "N/A (no breakdown)"
+        tvs_ok = True
+    else:
+        p_d101_e = float(np.trapezoid(d["p_d101"], t))
+        tp_eff = max(p_d101_e / max(p_d101_pk, 1e-6), 1e-5)
+        _, ppp_65_w = smcj58a_ppp_limit_w(tp_eff)
+        ppp_65_str = f"{ppp_65_w:.1f}"
+        tvs_ok = (p_d101_pk <= ppp_65_w) and (p_d103_pk <= ppp_65_w)
+        tvs_status = "PASS" if tvs_ok else "FAIL_PPP_65PCT"
+
     if not tvs_ok:
         status = "FAIL_TVS_PPP_65PCT"
+    elif not r112_ok:
+        status = f"FAIL_R112_PULSE ({pr112_pk:.1f}W/{e_r112_j:.3f}J)"
     elif v_48v_pk > 80.0:
         status = "FAIL_CAP_80V"
     elif v_larm_pk > 60.0 or v_48v_pk > 60.0:
@@ -496,14 +524,16 @@ V_ctrl V_CTRL 0 PWL(0 5 50u 5 51u 0 300u 0)
         f"{p_d103_pk:.3f}",
         f"{p_d101_pk:.3f}",
         f"{e_tvs_tot_j*1e3:.4f}",
-        f"{ppp_65_w:.1f}",
-        f"{float(res.measurements['p_r112_pk']):.2f}",
+        ppp_65_str,
+        f"{pr112_pk:.2f}",
+        f"{e_r112_j:.5f}",
+        tvs_status,
         "NO_RINGING",
         status,
     ]
 
 
-def run_flt() -> None:
+def run_flt() -> list[list[str]]:
     """Execute TC-INT05-FLT (FLT-08a hot-plug + tmax/10 check, FLT-08b arm stall & 5 uH motor-lead fault)."""
     rows: list[list[str]] = []
 
@@ -517,14 +547,15 @@ def run_flt() -> None:
 
     d_nom = parse_wrdata(REPO_ROOT / low_wave_rel)
     d_fine = parse_wrdata(REPO_ROOT / fine_wave_rel)
+    # Post-edge window (80..350 us) so the 50 us turn-on step is not misclassified as REAL_OSCILLATION
     ring = check_trap_ringing(
         d_nom["time"], d_nom["v(v48_actuator)"], d_fine["time"], d_fine["v(v48_actuator)"],
-        t_start=50e-6, t_end=350e-6, rel_tol=0.10,
+        t_start=80e-6, t_end=350e-6, rel_tol=0.10,
     )
     ring_tag = f"{ring['verdict']} (dVpp={ring['pp_nom_v']:.2f}V/{ring['pp_fine_v']:.2f}V)"
-    r_nom_250[9] = ring["verdict"]
-    r_nom_500[9] = ring["verdict"]
-    r_low_500[9] = ring_tag
+    r_nom_250[11] = ring["verdict"]
+    r_nom_500[11] = ring["verdict"]
+    r_low_500[11] = ring_tag
     rows.extend([r_nom_250, r_nom_500, r_low_500])
 
     # 2. FLT-08b Arm Stall / Load-Dump Release (60 A total & 32 A single-arm, 500 nH & 5 uH)
@@ -541,15 +572,17 @@ def run_flt() -> None:
         w.writerow([
             "scenario", "v_48v_pk", "v_larm_pk", "i_inrush_pk",
             "p_d103_pk", "p_d101_pk", "e_tvs_tot_mj", "ppp_65pct_w",
-            "p_r112_pk_w", "ring_verdict", "status",
+            "p_r112_pk_w", "e_r112_j", "tvs_status", "ring_verdict", "status",
         ])
         w.writerows(rows)
 
     for r in rows:
         print(
             f"INT05-FLT {r[0]}: V48_pk={r[1]}V, Vlarm_pk={r[2]}V, I={r[3]}A, "
-            f"P_D103={r[4]}W, P_D101={r[5]}W, P_R112={r[8]}W, E_tot={r[6]}mJ (lim={r[7]}W) -> {r[10]}"
+            f"P_D103={r[4]}W, P_D101={r[5]}W, P_R112={r[8]}W ({r[9]}J), "
+            f"E_tot={r[6]}mJ (lim={r[7]}, {r[10]}), Ring={r[11]} -> {r[12]}"
         )
+    return rows
 
 
 def run() -> bool:
@@ -557,9 +590,11 @@ def run() -> bool:
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     m_nom = run_nom(cfg)
-    run_flt()
+    flt_rows = run_flt()
 
     an = cfg["analytical"]
     p_err = abs(m_nom["p_r111_54v6"] - an["p_r111_54v6"]) / an["p_r111_54v6"] * 100.0
     id_err = abs(m_nom["i_d103_54v6"] * 1e6 - an["i_d103_54v6_ua"]) / an["i_d103_54v6_ua"] * 100.0
-    return (p_err <= 5.0) and (id_err <= 5.0) and (m_nom["i_d103_54v6"] < 5e-6)
+    nom_ok = (p_err <= 5.0) and (id_err <= 5.0) and (m_nom["i_d103_54v6"] < 5e-6) and (m_nom["p_r111_54v6"] <= 0.125)
+    flt_ok = all(r[12] == "PASS" for r in flt_rows)
+    return bool(nom_ok and flt_ok)

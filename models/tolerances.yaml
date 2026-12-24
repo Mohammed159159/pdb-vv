@@ -45,6 +45,11 @@ derating_limits:
     ik_max_ratio: 0.75
     pd_max_ratio: 0.50
     tj_max_c: 110.0
+  thyristor_scr:
+    vdrm_max_ratio: 0.80
+    i2t_max_ratio: 0.65
+    itsm_max_ratio: 0.65
+    tj_max_c: 110.0
 
 parts:
   # --- 19V_RAIL (Sheet 5 / CIR-INT01) ---
@@ -223,8 +228,10 @@ parts:
     unit: V
     distribution: normal_3sigma
     tolerances:
-      initial_ti: {neg: 0.01, pos: 0.01, type: random} # Standard grade ±1% (2.470..2.520V)
-      temp_tt: {neg: 0.006, pos: 0.006, type: bias}    # ~15 mV over 0..85 C
+      initial_ti: {neg: 0.01, pos: 0.01, type: random}    # Standard grade +/-1% (2.470..2.520V)
+      cal_set_ti: {neg: 0.001, pos: 0.001, type: random}  # Post-trim/bench-calibrated +/-0.1%
+      uncal_ti: {neg: 0.02, pos: 0.02, type: random}      # Uncalibrated worst-case +/-2% (basic grade)
+      temp_tt: {neg: 0.006, pos: 0.006, type: bias}       # ~15 mV over 0..85 C (not in TI macro)
       aging_ta: {neg: 0.002, pos: 0.002, type: random}
     ratings:
       vka_max_v: 36.0
@@ -241,7 +248,7 @@ parts:
     distribution: normal_3sigma
     tolerances:
       initial_ti: {neg: 0.05, pos: 0.05, type: random}
-      temp_tt: {neg: 0.02, pos: 0.02, type: bias}
+      temp_tt: {neg: 0.02, pos: 0.02, type: bias}      # ~0.07%/C Zener Vz drift over 0..85 C
     ratings:
       pd_w: 0.50
       tj_max_c: 150.0
@@ -440,7 +447,7 @@ parts:
     distribution: normal_3sigma
     tolerances:
       vth_err_v: {min: -0.75, max: 0.75}
-      rds_add_ohm: {min: 0.0, max: 2.0}
+      rds_add_ohm: {nom: 1.0e-6, min: 0.0, max: 2.0}   # Matches nmos_tol.sub rds_add=1u nominal
     ratings:
       vds_max_v: 60.0
       vgs_max_v: 20.0
@@ -544,7 +551,7 @@ parts:
 
   F501_PTC_05A:
     family: resistor_chip
-    package: R_1206_3216Metric
+    package: Fuse_1206_3216Metric # Rev 2 schematic & BOM changed 1812 -> 1206 (WT-1206-050)
     nominal: 0.350
     unit: ohm
     distribution: uniform
@@ -555,6 +562,11 @@ parts:
       i_trip_a: 1.00
       voltage_v: 16.0
       power_w: 0.75
+      temp_derate_per_c: -0.004 # I_hold(85 C) = 0.50 * (1 - 0.004*(85-25)) = 0.38 A
+      # assumption: digitized typical 25 C time-current curve for Bourns MF-NSMF050 (1206 0.5A PTC);
+      # confirm against exact WT-1206-050 vendor datasheet before HIL sign-off
+      trip_curve_i_a: [1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 10.0]
+      trip_curve_t_s: [5.0, 1.2, 0.45, 0.15, 0.05, 0.015, 0.008]
 
   C503_22U_TA:
     family: capacitor_tantalum_solid
@@ -584,6 +596,9 @@ parts:
       vc_max_v: 93.6
       ipp_max_a: 16.0
       ppp_10_1000_w: 1500.0
+      # Littelfuse SMCJ datasheet Fig. 1 Peak Pulse Power Rating Curve (log-log, TA=25 C)
+      ppp_curve_tp_s: [1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2]
+      ppp_curve_w: [10500.0, 3800.0, 1500.0, 650.0]
       tj_max_c: 150.0
 
   C103_470U_100V:
@@ -628,6 +643,9 @@ parts:
       vc_max_v: 35.5
       ipp_max_a: 16.9
       ppp_10_1000_w: 600.0
+      # Littelfuse SMBJ datasheet Fig. 1 Peak Pulse Power Rating Curve (log-log, TA=25 C)
+      ppp_curve_tp_s: [1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2]
+      ppp_curve_w: [4200.0, 1500.0, 600.0, 260.0]
       tj_max_c: 150.0
 
   RV301_RV302_10K:
@@ -696,7 +714,7 @@ parts:
       voltage_v: 150.0
 
   BT151_600R_Q501:
-    family: bjt
+    family: thyristor_scr
     package: TO-220-3_Vertical
     nominal: 1.0
     unit: V
@@ -782,6 +800,9 @@ parts:
     ratings:
       power_w: 7.0
       voltage_v: 500.0
+      # assumption: typical 7W axial wirewound short-pulse overload rating; verify against selected MPN datasheet
+      pulse_energy_max_j: 5.0
+      peak_overload_w: 350.0
 
   C116_47U_100V:
     family: capacitor_electrolytic
@@ -812,3 +833,189 @@ parts:
     ratings:
       voltage_v: 100.0
       ripple_current_a: 2.2
+
+  # --- Additional Rev 2 BOM Ratings (v2.1.0 audit closure) ---
+  D601_SS34:
+    family: diode_zener_tvs
+    package: D_SMA
+    nominal: 0.55
+    unit: V
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.10, pos: 0.10, type: random}
+    ratings:
+      vr_max_v: 40.0
+      if_max_a: 3.0
+      vf_max_v: 0.55
+      pd_w: 1.5
+      tj_max_c: 125.0
+
+  TVS_1_5KE15A_D201:
+    family: diode_zener_tvs
+    package: D_DO-201AE_P15.24mm_Horizontal
+    nominal: 15.0
+    unit: V
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.05, pos: 0.05, type: random}
+    ratings:
+      vrwm_v: 12.8
+      vc_max_v: 21.2
+      ipp_max_a: 71.0
+      ppp_10_1000_w: 1500.0
+      # Littelfuse 1.5KE datasheet Fig. 1 Peak Pulse Power Rating Curve (log-log, TA=25 C)
+      ppp_curve_tp_s: [1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2]
+      ppp_curve_w: [10500.0, 3800.0, 1500.0, 650.0]
+      tj_max_c: 175.0
+
+  U101_ACS758:
+    family: current_sensor
+    package: Allegro_CB_PFF
+    nominal: 0.040
+    unit: V/A
+    distribution: normal_3sigma
+    tolerances:
+      initial_ti: {neg: 0.015, pos: 0.015, type: random}
+      temp_tt: {neg: 0.01, pos: 0.01, type: bias}
+    ratings:
+      i_nom_a: 50.0
+      vcc_nom_v: 5.0
+      vcc_min_v: 3.0
+      vcc_max_v: 5.5
+      v_iso_rms_v: 4800.0
+      r_conductor_ohm: 1.0e-4
+      temp_min_c: -40.0
+      temp_max_c: 85.0
+
+  F101_F102_32A_GPV:
+    family: fuse
+    package: External_10x38mm_Holder
+    nominal: 0.004
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 32.0
+      voltage_v: 1000.0
+      # assumption: typical 10x38mm 32A gPV solar fuse melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 68.0
+      breaking_capacity_a: 30000.0
+
+  F202_F204_7A5_ATO:
+    family: fuse
+    package: Fuse_Blade_ATO_directSolder
+    nominal: 0.012
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 7.5
+      voltage_v: 32.0
+      # assumption: typical Littelfuse ATO 7.5A melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 68.0
+
+  F205_075A_PTC:
+    family: fuse_ptc
+    package: Fuse_BelFuse_0ZRE0075FF_L11.5mm_W4.8mm
+    nominal: 0.35
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.25, pos: 0.25, type: random}
+    ratings:
+      i_hold_a: 0.75
+      i_trip_a: 1.50
+      voltage_v: 60.0
+      power_w: 1.0
+      temp_derate_per_c: -0.004 # assumption: typical radial PTC thermal derating
+
+  F206_25A_ATO:
+    family: fuse
+    package: Fuse_Blade_ATO_directSolder
+    nominal: 0.003
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 25.0
+      voltage_v: 32.0
+      # assumption: typical Littelfuse ATO 25A melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 1200.0
+
+  F302_5A_MINI:
+    family: fuse
+    package: Fuseholder_Blade_Mini_Keystone_3568
+    nominal: 0.019
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 5.0
+      voltage_v: 32.0
+      # assumption: typical Littelfuse MINI 5A melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 28.0
+
+  F303_3A_MINI:
+    family: fuse
+    package: Fuseholder_Blade_Mini_Keystone_3568
+    nominal: 0.036
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 3.0
+      voltage_v: 32.0
+      # assumption: typical Littelfuse MINI 3A melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 9.0
+
+  F402_4A_MINI:
+    family: fuse
+    package: Fuseholder_Blade_Mini_Keystone_3568
+    nominal: 0.025
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 4.0
+      voltage_v: 32.0
+      # assumption: typical Littelfuse MINI 4A melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 18.0
+
+  F407_7A5_MINI:
+    family: fuse
+    package: Fuseholder_Blade_Mini_Keystone_3568
+    nominal: 0.012
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.20, pos: 0.20, type: random}
+    ratings:
+      i_rated_a: 7.5
+      voltage_v: 32.0
+      # assumption: typical Littelfuse MINI 7.5A melting I2t; verify selected MPN datasheet
+      i2t_melt_a2s: 68.0
+
+  F601_05A_PTC:
+    family: fuse_ptc
+    package: Fuse_1206_3216Metric
+    nominal: 0.350
+    unit: ohm
+    distribution: uniform
+    tolerances:
+      initial_ti: {neg: 0.43, pos: 0.43, type: random} # 0.20..0.50 ohm cold resistance band
+    ratings:
+      i_hold_a: 0.50
+      i_trip_a: 1.00
+      voltage_v: 16.0
+      power_w: 0.75
+      temp_derate_per_c: -0.004 # I_hold(85 C) = 0.50 * (1 - 0.004*(85-25)) = 0.38 A
+      # assumption: digitized typical 25 C time-current curve for Bourns MF-NSMF050 (1206 0.5A PTC);
+      # confirm against exact WT-1206-050 vendor datasheet before HIL sign-off
+      trip_curve_i_a: [1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 10.0]
+      trip_curve_t_s: [5.0, 1.2, 0.45, 0.15, 0.05, 0.015, 0.008]

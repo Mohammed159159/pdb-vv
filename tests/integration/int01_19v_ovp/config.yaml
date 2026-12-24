@@ -1,7 +1,58 @@
 # CIR-INT01: 19V Dual Split-Input OVP & Pass Switch Integration Test Configuration (Rev 2)
+id: CIR-INT01
 target: int01_19v_ovp
 scope: integration
 subckt_name: INT01_19V_OVP
+test_case:
+  - TC-INT01-NOM
+  - TC-INT01-WCCA
+  - TC-INT01-FLT
+verifies:
+  - REQ-FUNC-19V-01
+  - REQ-FUNC-19V-02
+  - REQ-FUNC-19V-03
+  - REQ-FUNC-19V-04
+  - REQ-SAFE-19V-01
+  - REQ-SAFE-19V-02
+  - REQ-SAFE-19V-03
+  - REQ-SAFE-19V-04
+  - REQ-SAFE-19V-05
+  - REQ-SAFE-19V-06
+  - REQ-SAFE-DER-01
+  - REQ-SAFE-DER-02
+  - REQ-SAFE-DER-03
+
+tolerances_ref:
+  file: models/tolerances.yaml
+  parts:
+    r315: R315_68K_1PCT
+    r317: R317_10K_1PCT
+    r323: R323_75K_1PCT
+    r325: R317_10K_1PCT
+    rv301: RV301_RV302_10K
+    rv302: RV301_RV302_10K
+    r331: R331_R333_2M2_1PCT
+    r332: R332_R334_1M_1PCT
+    r333: R331_R333_2M2_1PCT
+    r334: R332_R334_1M_1PCT
+    u301: TL431_VREF
+    u302: TL431_VREF
+    d301: SMBJ22A_D301_D308
+    d308: SMBJ22A_D301_D308
+    d302: MM1Z12_VZ
+    d303: MM1Z12_VZ
+    q302: BC557_VBE
+    q304: BC557_VBE
+    q301: IRF4905_Q301_Q303
+    q303: IRF4905_Q301_Q303
+    q301_alt: IRF9540N_FALLBACK
+    c301: C301_470U_35V
+    c304: C304_C306_100U_35V
+    c302: C302_C303_10U_50V
+    r319: R_0805_5PCT_4K7
+    r320: R_0805_5PCT_10K
+    f302: F302_5A_MINI
+    f303: F303_3A_MINI
 
 ports:
   - "19V_JET_BUS"
@@ -143,9 +194,15 @@ analytical:
   v_hyst_jet: 0.37
   v_hyst_pd: 0.39
   v_jet_pwrok: 2.8983
+  v_pd_pwrok: 2.9746
+  i_led301_ss: 0.00175
+  i_led302_ss: 0.00170
+  i_div_jet_ss: 0.000222
+  i_div_pd_ss: 0.000216
   p_q301_ss: 0.180
   p_q301_9540_ss: 1.053
   p_q303_ss: 0.500
+  p_q303_9540_ss: 2.925
   lc_peak_db: 0.0
 
 wcca:
@@ -243,8 +300,8 @@ wcca:
       ti_neg: 0.05
       ti_pos: 0.05
       ti_type: random
-      tt_ppm_per_c: 670.0
-      tt_type: random
+      tt_ppm_per_c: 333.3
+      tt_type: bias
     - name: q302_vbe_err
       nominal: 0.65
       distribution: normal_3sigma
@@ -252,6 +309,8 @@ wcca:
       ti_neg: 0.10
       ti_pos: 0.10
       ti_type: random
+      tt_ppm_per_c: -3077.0
+      tt_type: bias
     - name: q301_vth_err
       nominal: 1.0
       distribution: normal_3sigma
@@ -347,8 +406,8 @@ wcca:
       ti_neg: 0.05
       ti_pos: 0.05
       ti_type: random
-      tt_ppm_per_c: 670.0
-      tt_type: random
+      tt_ppm_per_c: 333.3
+      tt_type: bias
     - name: q304_vbe_err
       nominal: 0.65
       distribution: normal_3sigma
@@ -356,6 +415,8 @@ wcca:
       ti_neg: 0.10
       ti_pos: 0.10
       ti_type: random
+      tt_ppm_per_c: -3077.0
+      tt_type: bias
     - name: q303_vth_err
       nominal: 1.0
       distribution: normal_3sigma

@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Slice 3 — 12 V Servo & 5 V Switched Relay Drivers (`int03_relay_drivers`)
 
 ## 1. Objective & Exit Criteria

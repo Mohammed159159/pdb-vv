@@ -1,7 +1,7 @@
-metric,nominal,eva_min,eva_max,2k_min,2k_max,mc_mean,mc_std,mc_pi_min,mc_pi_max,limit,status
-v_trip_jet,19.8650,19.1850,20.5850,19.1850,20.5850,19.8657,0.0616,19.6789,20.0525,"(19.0, 20.0) V",FAIL (EVA_MAX >= 20.0 V)
-v_trip_pd,20.8550,19.8650,21.6150,19.8650,21.6150,20.8571,0.0634,20.6650,21.0492,> 19.5 V,PASS
-v_trip_jet_uncal,19.8650,18.5250,21.2950,18.5250,21.2950,—,—,—,—,Calibrate RV301 < 20.0 V,FAIL (Uncalibrated spread)
-v_trip_pd_uncal,20.8550,19.4950,22.3050,19.4950,22.3050,—,—,—,—,> 19.5 V,FAIL
-v_trim_max_jet_9k_wc,19.8650,19.4150,19.4150,—,—,—,—,—,—,>= 20.0 V (max trim reach),FLAG (<20.0V at -2% Vref)
-v_trim_max_pd_9k_wc,20.8550,20.7850,20.7850,—,—,—,—,—,—,>= 21.0 V (max trim reach),FLAG (<21.0V at -2% Vref)
+metric,nominal,eva_min,eva_max,2k_min,2k_max,mc_mean,mc_std,mc_pi_min,mc_pi_max,mc_dfi_p00135,mc_dfi_p99865,mc_temp_range,mc_interval_rec,limit,status
+v_trip_jet,19.8650,19.1950,20.5750,19.1950,20.5750,19.8678,0.0860,19.6071,20.1284,19.6290,20.1169,"[0,85]C",gaussian_pi,"(19.0, 20.0) V",FAIL (EVA_MAX >= 20.0 V)
+v_trip_pd,20.8550,19.8650,21.6050,19.8650,21.6050,20.8594,0.0914,20.5824,21.1364,20.6031,21.1229,"[0,85]C",gaussian_pi,> 19.5 V,PASS
+v_trip_jet_uncal,19.8650,18.5250,21.2950,18.5250,21.2950,—,—,—,—,—,—,—,—,Calibrate RV301 < 20.0 V,FAIL (Uncalibrated spread)
+v_trip_pd_uncal,20.8550,19.4950,22.3050,19.4950,22.3050,—,—,—,—,—,—,—,—,> 19.5 V,FAIL
+v_trim_max_jet_9k_wc,19.8650,19.4150,19.4150,—,—,—,—,—,—,—,—,—,—,>= 20.0 V (max trim reach),FLAG (<20.0V at -2% Vref)
+v_trim_max_pd_9k_wc,20.8550,20.7850,20.7850,—,—,—,—,—,—,—,—,—,—,>= 21.0 V (max trim reach),FLAG (<21.0V at -2% Vref)

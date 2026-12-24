@@ -1,9 +1,6 @@
----
-dg-publish: true
----
 # Integration Test Specifications (`CIR-INT01` – `CIR-INT05`)
 
-Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all five partitioned integration testbenches of **Larry PDB (`PDB_MERGED`, Rev A)**, ordered by hardware destruction risk. Every testbench enforces:
+Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all five partitioned integration testbenches of **Larry PDB (`PDB_MERGED`, Rev 2 / `v2.1.0`, 273 parts)**, ordered by hardware destruction risk. Every testbench enforces:
 1. **Stage-1 Dual-Method Gate ($\le 5\%$):** Nominal `25 °C` SPICE outputs must agree with the closed-form equations below within $\le 5\%$ before running WCCA or faults.
 2. **DUT Isolation:** `circuits/integration/<target>/*.kicad_sch` contains zero `GND` symbols and zero stimuli; `scripts/export_subckts.py` exports `sim/dut/<target>.sub` with deterministic ports matching [Functional Breakdown](../01-architecture/breakdown.md) §3.4.
 3. **Solver & Ringing Integrity:** Default to [default_trap.inc](../../sim/options/default_trap.inc) (`method=trap`); confirm any oscillation via the **`tmax/10` check** before opting a stiff switching fault into [stiff_gear.inc](../../sim/options/stiff_gear.inc).
@@ -13,7 +10,11 @@ Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all f
 
 ## 1. `int01_19v_ovp` — 19 V Discrete Over-Voltage Cut-Offs (`CIR-INT01`, Priority 1)
 
-* **Verifies:** `REQ-FUNC-19V-01..04`, `REQ-SAFE-19V-01..06`, `REQ-SAFE-DER-01..03`
+* **Verifies:** `REQ-FUNC-19V-01`, `REQ-FUNC-19V-02`, `REQ-FUNC-19V-03`, `REQ-FUNC-19V-04`, `REQ-SAFE-19V-01`, `REQ-SAFE-19V-02`, `REQ-SAFE-19V-03`, `REQ-SAFE-19V-04`, `REQ-SAFE-19V-05`, `REQ-SAFE-19V-06`, `REQ-SAFE-DER-01`, `REQ-SAFE-DER-02`, `REQ-SAFE-DER-03`
+
+> [!TIP]
+> **Physical Intuition (`int01` — `FLT-01` & `FLT-02`):**
+> A `48 → 19 V` buck converter is normally safe because its high-side MOSFET chops `48 V` into pulses. If that MOSFET fails **short-circuit**, the full `54.6 V` battery slams straight onto the `19 V` bus in microseconds! That is why we test both a sudden `54.6 V` slam (`FLT-01`) *and* a slow drift (`FLT-02`, which can stall a linear pass-FET halfway ON and cook it with heat).
 * **DUT Ports:** `19V_BUS 19V_JET 19V_PD JET_PWR_OK PD_PWR_OK GNDPWR GNDA`
 * **Stage-1 Closed-Form Hand Equations (`25 °C` Nominal):**
   * Jetson trip: $V_{\text{trip,JET}} = V_{\text{ref}}\dfrac{R_{315} + R_{316} + R_{317}}{R_{317}} = 2.495 \times \dfrac{68 + 1.2 + 10}{10} = \mathbf{19.760\text{ V}}$ (`0.76 V` above `19.0 V`, `0.24 V` below `20.0 V` Jetson abs. max).
@@ -33,7 +34,11 @@ Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all f
 
 ## 2. `int02_adc_estop_clamps` — ADC, Logic & E-Stop Clamps (`CIR-INT02`, Priority 2)
 
-* **Verifies:** `REQ-FUNC-SENS-01..06`, `REQ-SAFE-SENS-01..04`, `REQ-SAFE-DER-01`, `REQ-SAFE-DER-03`
+* **Verifies:** `REQ-FUNC-SENS-01`, `REQ-FUNC-SENS-02`, `REQ-FUNC-SENS-03`, `REQ-FUNC-SENS-04`, `REQ-FUNC-SENS-05`, `REQ-FUNC-SENS-06`, `REQ-SAFE-SENS-01`, `REQ-SAFE-SENS-02`, `REQ-SAFE-SENS-03`, `REQ-SAFE-SENS-04`, `REQ-SAFE-DER-01`, `REQ-SAFE-DER-03`
+
+> [!TIP]
+> **Physical Intuition (`int02` — `FLT-03`, `FLT-04`, `FLT-09`):**
+> Voltage dividers look harmless until something breaks! If the *bottom* resistor of an `ACS758` divider snaps open (`FLT-09`), the `5 V` sensor drives straight into a `3.3 V` ADC pin. External `BAT54S` Schottky clamps (`11` total in Rev 2!) steer that fault current safely around the fragile silicon inside the ESP32 and `ADS1115`.
 * **DUT Ports:** `48V_ACTUATOR 19V_BUS 12V_BUCK ESTOP_LOOP 5V 3V3_RAIL VSNS_48I VSNS_12I VSNS_19I VSNS_5I BUS_VOLTAGE ESTOP_OK ADC_V19 ADC_V5 ACT_I 12V_I 19V_I 5V_I NTC_48V GNDA`
 * **Boundary Requirement:** Every sense output (`BUS_VOLTAGE`, `ESTOP_OK`, `ADC_V19`, `ADC_V5`, `ACT_I`, `12V_I`, `19V_I`, `5V_I`, `NTC_48V`) **must** terminate into `sim/stimuli/adc_pin_esd.inc` tied to `3V3_RAIL` / `GNDA` (never floating).
 * **Stage-1 Closed-Form Hand Equations (`25 °C` Nominal):**
@@ -56,7 +61,11 @@ Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all f
 
 ## 3. `int03_relay_drivers` — 12 V Servo & 5 V Relay Drivers (`CIR-INT03`, Priority 3)
 
-* **Verifies:** `REQ-FUNC-12V-01..02`, `REQ-FUNC-5V-01..02`, `REQ-SAFE-12V-01..02`, `REQ-SAFE-5V-01..02`
+* **Verifies:** `REQ-FUNC-12V-01`, `REQ-FUNC-12V-02`, `REQ-FUNC-5V-01`, `REQ-FUNC-5V-02`, `REQ-SAFE-12V-01`, `REQ-SAFE-12V-02`, `REQ-SAFE-5V-01`, `REQ-SAFE-5V-02`
+
+> [!TIP]
+> **Physical Intuition (`int03` — `FLT-06a` & `FLT-07`):**
+> During the first few milliseconds of robot boot—or while you flash firmware—ESP32 GPIOs float in **High-Z** (neither `0 V` nor `3.3 V`). Pull-down resistors and non-inverting active-HIGH drivers guarantee servos and arm logic stay **dead OFF** until your firmware explicitly takes control.
 * **DUT Ports:** `5V 12V_BUCK RLY_LGRIP LGRIP_IN RELAY_PIN RELAY_IN 5V_CTRL_IN 5V_ARM_L GNDA GNDPWR`
 * **Stage-1 Closed-Form Hand Equations (`25 °C` Nominal):**
   * 12 V driver ON (`GPIO11 = 3.3 V`): $I_{B,Q201} \approx \frac{3.3 - 0.7}{4.7\text{k}} - \frac{0.7}{10\text{k}} = \mathbf{0.48\text{ mA}}$ $\to$ saturates `Q201` ($V_{CE} \approx 0.1\text{ V}$) $\to$ $I_{B,Q204} \approx \frac{5.0 - 0.7 - 0.1}{4.7\text{k}} - \frac{0.7}{10\text{k}} = \mathbf{0.82\text{ mA}}$ $\to$ saturates `Q204`, delivering $> 50\text{ mA}$ through `R224` (`100 Ω`) to `RM4V`.
@@ -72,7 +81,11 @@ Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all f
 
 ## 4. `int04_3v3_ldo_crowbar` — 3.3 V LDO Stability & 5 V Crowbar (`CIR-INT04`, Priority 4)
 
-* **Verifies:** `REQ-FUNC-3V3-01..02`, `REQ-SAFE-3V3-01..03`, `REQ-SAFE-DER-01..02`
+* **Verifies:** `REQ-FUNC-3V3-01`, `REQ-FUNC-3V3-02`, `REQ-SAFE-3V3-01`, `REQ-SAFE-3V3-02`, `REQ-SAFE-3V3-03`, `REQ-SAFE-DER-01`, `REQ-SAFE-DER-02`
+
+> [!TIP]
+> **Physical Intuition (`int04` — ESR Stability & Active SCR Crowbar):**
+> `AMS1117` is an older linear regulator that *needs* a small bit of output-capacitor resistance (ESR `0.1–5 Ω`) to stay stable—swap in a shiny ultra-low-ESR ceramic and it can oscillate! And if `U501` ever shorts `5 V → 3.3 V`, Rev 2's **SCR crowbar (`Q501 BT151-600R`)** intentionally *shorts the `3.3 V` rail to ~`1.2 V`* so PTC `F501` trips quickly instead of frying your `3.3 V` chips.
 * **DUT Ports:** `5V 3V3_OUT V_LDO_OUT GPIO_PULLUPS GNDA`
 * **Stage-1 Closed-Form Hand Equations (`25 °C` Nominal):**
   * Tantalum output ESR zero (`C503 = 22 µF`): $f_{z,\text{ESR}} = \dfrac{1}{2\pi R_{\text{ESR}} C_{503}}$ (`145 kHz` at `0.05 Ω`, `14.5 kHz` at `0.5 Ω`, `1.45 kHz` at `5.0 Ω`).
@@ -89,14 +102,18 @@ Detailed nominal, 3-step WCCA, and FMEA fault-injection specifications for all f
 
 ## 5. `int05_48v_hotplug_tvs` — 48 V Hot-Plug, LC Damping & TVS Surge (`CIR-INT05`, Priority 5)
 
-* **Verifies:** `REQ-FUNC-48V-01..02`, `REQ-SAFE-48V-01..03`, `REQ-SAFE-DER-01`, `REQ-SAFE-DER-03`
+* **Verifies:** `REQ-FUNC-48V-01`, `REQ-FUNC-48V-02`, `REQ-SAFE-48V-01`, `REQ-SAFE-48V-02`, `REQ-SAFE-48V-03`, `REQ-SAFE-DER-01`, `REQ-SAFE-DER-03`
+
+> [!TIP]
+> **Physical Intuition (`int05` — `FLT-08a` Hot-Plug & `FLT-08b` Load Dump):**
+> Plugging a `54.6 V` battery into empty capacitors through wire inductance forms an **LC tank** that can ring toward $2 \times 54.6 \approx 109\text{ V}$! Conversely, when an arm suddenly stops drawing `60 A`, magnetic energy ($\frac{1}{2} L I^2$) stored in the cables tries to kick the voltage up. Bulk capacitors (`C117–C123`) plus damping (`R112/C116`) soak up that kick so the bus stays below the `60 V` motor limit.
 * **DUT Ports:** `48V_BATTERY 48V_ACTUATOR 48V_LARM_FUSED 48V_RARM_FUSED GNDPWR`
 * **Topology Note:** Explicitly models live [MOTOR_RAIL.kicad_sch](../../circuits/PDB_MERGED/MOTOR_RAIL.kicad_sch) layout — `C103`/`C109` (`2×470 µF 100 V` + `4×4.7 µF` + `2×100 nF`) and `D103` (`SMCJ58A`) sit on `48V_ACTUATOR`, while `D101` and `D102` (`SMCJ58A`) sit downstream of `U101`/`U102` and the external `J107–J110` 32 A gPV fuse loops (`L_fuse_loop = 50–150 nH`).
 * **Stage-1 Closed-Form Hand Equations (`25 °C` Nominal):**
   * Total bus capacitance $C_{\text{tot}} \approx 959\,\mu\text{F}$; with `L_har = 250 nH`: $f_f = \frac{1}{2\pi\sqrt{L_{\text{har}} C_{\text{tot}}}} \approx \mathbf{10.3\text{ kHz}}$, $R_0 = \sqrt{\frac{L_{\text{har}}}{C_{\text{tot}}}} \approx \mathbf{16.1\text{ m}\Omega}$.
   * With parallel electrolytic ESR (`50 mΩ / 2 = 25 mΩ`) + harness `R_har` (`25 mΩ`): $\zeta = \frac{R_s}{2 R_0} \approx \mathbf{1.55} > 0.5$ (check low-ESR corner `20 mΩ` + `L_har = 500 nH` where $R_0 = 22.8\text{ m}\Omega$, $\zeta \approx 0.44$!).
   * Load-dump stored harness energy (`60 A`, `500 nH`): $W_L = \frac{1}{2} (500\text{ nH})(60\text{ A})^2 = 0.90\text{ mJ}$ (plus motor phase/cable inductance sweep up to `5–20 µH` for arm-stall surge stress).
-  * `R111` (`22k 1206`) at `54.6 V`: $P_{R111} = \frac{(54.6 - 2.0)^2}{22\text{k}} = \mathbf{0.126\text{ W}}$ (`50.4%` of `0.25 W` 1206 rating — borderline!).
+  * `R111` (`33k 1206` in Rev 2; upgraded from Rev 1 `22k`) at `54.6 V`: $P_{R111} = \frac{(54.6 - 2.0)^2}{33\text{k}} = \mathbf{0.0838\text{ W}}$ (`33.5%` of `0.25 W` 1206 rating — `PASS`!).
 
 | Test ID | Analyses & Stimulus | Key `.meas` Metrics | Pass / Fail Acceptance Criterion |
 | :--- | :--- | :--- | :--- |

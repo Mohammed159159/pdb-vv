@@ -1,7 +1,38 @@
 # CIR-INT02: ADC, Logic & E-Stop Clamp Conditioning Test Configuration
+id: CIR-INT02
 target: int02_adc_estop_clamps
 scope: integration
 subckt_name: INT02_ADC_ESTOP_CLAMPS
+test_case:
+  - TC-INT02-NOM
+  - TC-INT02-WCCA
+  - TC-INT02-FLT
+verifies:
+  - REQ-FUNC-SENS-01
+  - REQ-FUNC-SENS-02
+  - REQ-FUNC-SENS-03
+  - REQ-FUNC-SENS-04
+  - REQ-FUNC-SENS-05
+  - REQ-FUNC-SENS-06
+  - REQ-SAFE-SENS-01
+  - REQ-SAFE-SENS-02
+  - REQ-SAFE-SENS-03
+  - REQ-SAFE-SENS-04
+  - REQ-SAFE-DER-01
+  - REQ-SAFE-DER-03
+
+tolerances_ref:
+  file: models/tolerances.yaml
+  parts:
+    r109: R109_200K_1PCT
+    r110: R317_10K_1PCT
+    r111: R111_33K_1206
+    r204: R204_33K_5PCT
+    r210: R_0805_5PCT_10K
+    r307: R307_100K_1PCT
+    r308: R308_12K_1PCT
+    d104: BAT54S_D104
+    th101: NTC_10K_B3950
 
 ports:
   - V48_ACT
@@ -209,6 +240,99 @@ wcca:
       to_pos: 0.002
       to_type: random
     - name: r308_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+  act_i_parameters:
+    - name: r101_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r108_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+  v12_i_parameters:
+    - name: r205_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r206_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+  adcv5_parameters:
+    - name: r309_scale
+      nominal: 1.0
+      distribution: normal_3sigma
+      mode: scale
+      ti_neg: 0.01
+      ti_pos: 0.01
+      ti_type: random
+      tt_ppm_per_c: 100.0
+      tt_type: random
+      ta_neg: 0.005
+      ta_pos: 0.005
+      ta_type: random
+      to_neg: 0.002
+      to_pos: 0.002
+      to_type: random
+    - name: r310_scale
       nominal: 1.0
       distribution: normal_3sigma
       mode: scale

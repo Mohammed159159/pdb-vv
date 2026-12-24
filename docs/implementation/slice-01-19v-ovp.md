@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Slice 1 — `19V_RAIL` OVP Cut-Offs (`int01_19v_ovp`) & Core V&V Pipeline
 
 ## 1. Objective & Exit Criteria

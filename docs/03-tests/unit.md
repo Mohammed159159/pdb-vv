@@ -1,9 +1,10 @@
----
-dg-publish: true
----
 # Unit Qualification Test Specifications (`CIR-U01` – `CIR-U05`)
 
-Normative model-qualification specifications for all active and clamping SPICE models used by **Larry PDB (`PDB_MERGED`, Rev A)**. Per [Standards Tailoring](../standards.md) §3 and [Master Test Plan](README.md) Stage 2, unit tests run strictly at **nominal vendor parameters** (not EVA) to:
+Normative model-qualification specifications for all active and clamping SPICE models used by **Larry PDB (`PDB_MERGED`, Rev 2 / `v2.1.0`)**. Per [Standards Tailoring](../standards.md) §3 and [Master Test Plan](README.md) Stage 2, unit tests run strictly at **nominal vendor parameters** (not EVA) to:
+
+> [!TIP]
+> **Physical Intuition — Why "curve-trace" vendor SPICE models before using them?**
+> Downloaded `.lib` files are sometimes wrong, swapped in pin order, or overly idealized! If `TL431` is wired backwards in `Sim.Pins`, every single downstream `19 V` OVP test produces garbage. Testing each part in a 2-component curve tracer first takes seconds and catches model bugs early.
 1. Verify each unmodified vendor `.lib`/`.subckt` in `models/vendor/` reproduces key datasheet curves within acceptance tolerance.
 2. Audit KiCad `Sim.Pins` node order against the vendor `.SUBCKT` header line and log physical PCB pinouts in [models/SOURCES.md](../../models/SOURCES.md).
 3. Verify external tolerance-injection wrappers in `models/wrappers/*.sub` before Integration WCCA (`CIR-INT01`–`CIR-INT05`).

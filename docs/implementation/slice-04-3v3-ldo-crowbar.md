@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Slice 4 — 3.3 V LDO Stability & 5 V Crowbar (`int04_3v3_ldo_crowbar`)
 
 ## 1. Objective & Exit Criteria

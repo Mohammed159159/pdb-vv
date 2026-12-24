@@ -1,9 +1,6 @@
----
-dg-publish: true
----
 # Functional Requirements (`REQ-FUNC-*`)
 
-Nominal (`25 °C`, BOL) operating specifications and model qualification requirements for **Larry PDB (`PDB_MERGED`, Rev A)**. Per [Standards Tailoring](../standards.md) §3.1, every `S`-verified requirement must pass the **$\le 5\%$ Dual-Method Gate** against closed-form hand equations before WCCA sweeps proceed.
+Nominal (`25 °C`, BOL) operating specifications and model qualification requirements for **Larry PDB (`PDB_MERGED`, Rev 2 / `v2.1.0`, 273 parts)**. Per [Standards Tailoring](../standards.md) §3.1, every `S`-verified requirement must pass the **$\le 5\%$ Dual-Method Gate** against closed-form hand equations before WCCA sweeps proceed. Note: Requirements with method **`T`** remain `SIM_PASS (HIL PENDING)` until bench testing in [Report 03](../../results/reports/03-hil-bench-bringup-protocol.md) is recorded.
 
 ---
 
@@ -59,6 +56,6 @@ Nominal (`25 °C`, BOL) operating specifications and model qualification require
 | Req ID | Specification & Acceptance Criterion | Circuit | Test Case | Method | Rationale |
 | :--- | :--- | :---: | :--- | :---: | :--- |
 | **`REQ-FUNC-3V3-01`** | `U501` (`AMS1117-3.3`) maintains `3.3V` rail within **$3.30\text{ V} \pm 3\%$** (`3.20–3.40 V`) across `4.75–5.25 V` input and `10 mA ↔ 500 mA` load steps with zero sustained ringing across `C501`/`C503` nominal tantalum ESR. | `CIR-INT04` | `TC-INT04-NOM` | `S + A + T` | Supplies clean reference voltage for `ADS1115` (`J104`), I2C pull-ups, and NTC/button dividers. |
-| **`REQ-FUNC-3V3-02`** | `D501` (`1N4730A`, `3.9 V` Zener) exhibits negligible reverse leakage ($< 100\,\mu\text{A}$) at `3.30 V` nominal so it neither distorts regulation nor heats up in normal operation; `LED501`/`R501=1k` matches hand math within $\le 5\%$. | `CIR-INT04` | `TC-INT04-NOM` | `S + A` | Validates the revision change from `SMAJ3.3A` (which leaked heavily at `3.3 V`) to `1N4730A`. |
-| **`REQ-FUNC-48V-01`** | `48V_ACTUATOR` quiescent draw (`R109/R110` divider + `R111=22k`/`LED101` `~2.4 mA` at `54.6 V`) and `D101–D103` (`SMCJ58A`) standoff leakage at `54.6 V` (`< 5 µA` per TVS) match analytical expectations within $\le 5\%$. | `CIR-INT05` | `TC-INT05-NOM` | `S + A` | Confirms zero nuisance TVS conduction at full 13S Li-ion charge (`54.6 V`). |
+| **`REQ-FUNC-3V3-02`** | Active SCR crowbar (`Q501 BT151-600R`, `U502 TL431`, `Q502 BC557` in Rev 2; replaced Rev 1 `D501` `1N4730A`) exhibits negligible quiescent leakage (`< 300 µA`, `223.3 µA` SPICE) at `3.30 V` nominal and trips cleanly at `~3.69 V`; `LED501`/`R501=1k` matches hand math within $\le 5\%$. | `CIR-INT04` | `TC-INT04-NOM` | `S + A` | Validates the Rev 2 active crowbar quiescent behavior (`ECO-05`, replacing leaky `SMAJ3.3A` and under-rated `1 W` `1N4730A`). |
+| **`REQ-FUNC-48V-01`** | `48V_ACTUATOR` quiescent draw (`R109/R110` divider + Rev 2 `R111=33k`/`LED101`, `0.084 W` at `54.6 V`) and `D101–D103` (`SMCJ58A`) standoff leakage at `54.6 V` (`< 5 µA` per TVS) match analytical expectations within $\le 5\%$. | `CIR-INT05` | `TC-INT05-NOM` | `S + A` | Confirms zero nuisance TVS conduction at full 13S Li-ion charge (`54.6 V`) and `R111` power margin (`ECO-06`). |
 | **`REQ-FUNC-48V-02`** | `48V_ACTUATOR` input filter (`C103`/`C109` `2×470 µF` + `4×4.7 µF` + `2×100 nF` + harness `100–500 nH`) exhibits well-damped AC impedance with damping ratio $\zeta > 0.5$ (or resonant peaking $< 3\text{ dB}$). | `CIR-INT05` | `TC-INT05-NOM` | `S + A` | Prevents LC resonant peaking from exciting `SMCJ58A` clamping or motor driver OV faults. |

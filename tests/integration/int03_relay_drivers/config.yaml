@@ -1,7 +1,37 @@
 # CIR-INT03: 12V Servo & 5V Switched Relay Drivers Test Configuration
+id: CIR-INT03
 target: int03_relay_drivers
 scope: integration
 subckt_name: INT03_RELAY_DRIVERS
+test_case:
+  - TC-INT03-NOM
+  - TC-INT03-WCCA
+  - TC-INT03-FLT
+verifies:
+  - REQ-FUNC-12V-01
+  - REQ-FUNC-12V-02
+  - REQ-FUNC-5V-01
+  - REQ-FUNC-5V-02
+  - REQ-SAFE-12V-01
+  - REQ-SAFE-12V-02
+  - REQ-SAFE-5V-01
+  - REQ-SAFE-5V-02
+  - REQ-SAFE-DER-01
+  - REQ-SAFE-DER-02
+  - REQ-SAFE-DER-03
+
+tolerances_ref:
+  file: models/tolerances.yaml
+  parts:
+    q201: PN2222A_Q201
+    q204: BC557_VBE
+    q401: NMOS_2N7002_Q401
+    r224: R224_100_5PCT
+    r403: R403_220_5PCT
+    f402: F402_4A_MINI
+    f403: F403_PTC_075A
+    d201: TVS_1_5KE15A_D201
+    d402: SMBJ6_0A_D402
 
 ports:
   - V5_RAIL
@@ -93,10 +123,10 @@ wcca:
     - {name: r228_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
     - {name: r234_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
     - {name: r224_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
-    - {name: q201_vbe_err, nominal: 0.65, distribution: normal_3sigma, mode: offset, ti_neg: 0.10, ti_pos: 0.10, ti_type: random}
-    - {name: q204_vbe_err, nominal: 0.65, distribution: normal_3sigma, mode: offset, ti_neg: 0.10, ti_pos: 0.10, ti_type: random}
+    - {name: q201_vbe_err, nominal: 0.65, distribution: normal_3sigma, mode: offset, ti_neg: 0.10, ti_pos: 0.10, ti_type: random, tt_ppm_per_c: -3077.0, tt_type: bias}
+    - {name: q204_vbe_err, nominal: 0.65, distribution: normal_3sigma, mode: offset, ti_neg: 0.10, ti_pos: 0.10, ti_type: random, tt_ppm_per_c: -3077.0, tt_type: bias}
   relay5v_parameters:
     - {name: r403_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
     - {name: r404_scale, nominal: 1.0, distribution: normal_3sigma, mode: scale, ti_neg: 0.05, ti_pos: 0.05, ti_type: random, tt_ppm_per_c: 200.0, tt_type: random, ta_neg: 0.01, ta_pos: 0.01, ta_type: random, to_neg: 0.002, to_pos: 0.002, to_type: random}
     - {name: q401_vth_err, nominal: 1.75, distribution: normal_3sigma, mode: offset, abs_min: -0.75, abs_max: 0.75}
-    - {name: q401_rds_add, nominal: 1.0, distribution: uniform, mode: scale, abs_min: 0.0001, abs_max: 2.0}
+    - {name: q401_rds_add, nominal: 1.0e-6, distribution: uniform, mode: scale, abs_min: 0.0, abs_max: 2.0, phys_min: 0.0}

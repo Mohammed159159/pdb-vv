@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Slice 6 — Cross-Domain System Interactions & HIL Deliverables (`CIR-SYS01` – `CIR-SYS03`)
 
 ## 1. Objective & Exit Criteria

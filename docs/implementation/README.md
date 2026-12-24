@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # Vertical-Slice Implementation Plans
 
 Execution roadmap for implementing the V&V architecture in [V&V Design](../design.md), governed by [Standards Tailoring](../standards.md), [Architecture Breakdown](../01-architecture/breakdown.md), [Requirements](../02-requirements/README.md), and [Master Test Plan](../03-tests/README.md).
@@ -8,8 +5,8 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
 ---
 
 > [!NOTE]
-> **Pre-Extraction Schematic Sign-Off Note (`GAP-C-04`):**
-> Refresh or regenerate the stale BOM/ERC/report artifacts in `circuits/PDB_MERGED/` (`PDB_MERGED_BOM_safety.csv`, `PDB_Final_BOM.pdf`, `PDB_MERGED-erc_safety.rpt`, and `PDB_Safety_Revision_Report.pdf` — which predate the `MOTOR_RAIL.kicad_sch` `J107–J110` M5 fuse-terminal update) — and optionally remove the stray dangling `ON_OFF_BTN` global label in `ESTOP_ONOFF.kicad_sch` (flagged as `1` ERC error in KiCad 10.0.7) — if schematic sign-off is desired before extraction.
+> **Schematic Sign-Off Status (`GAP-C-04` / `ECO-10` — CLOSED in Rev 2):**
+> `ESTOP_ONOFF.kicad_sch` dangling `ON_OFF_BTN` label and all 6 symbol mismatches were fixed in Rev 2 (`2026-12-15`). `PDB_MERGED-erc_safety.rpt` reports **`0 errors, 0 warnings`** (`kicad-cli 9.0.9`), and `PDB_MERGED_BOM_safety.csv` (`273` parts) matches all 7 active schematic sheets 1:1. Stale pre-Rev-2 backup/report clutter in `circuits/PDB_MERGED/` was removed in `v2.1.0`.
 
 ---
 
@@ -37,7 +34,8 @@ Execution roadmap for implementing the V&V architecture in [V&V Design](../desig
      - **`v1.0.0`** — Initial full V&V baseline for Hardware Revision 1 (`PDB_MERGED` Rev 1).
      - **`v1.1.0`** — V&V-only update (new test, model fix, or script refinement) on Hardware Revision 1.
      - **`v1.0.1`** — Documentation, report formatting, or minor fix with no electrical/model change.
-     - **`v2.0.0`** — Hardware Revision 2 (all verified `eco/*` fixes applied + full V&V re-run).
+     - **`v2.0.0`** — Hardware Revision 2 (`273` parts, `ECO-04/05/06/07/10` applied + full V&V re-run).
+     - **`v2.1.0`** — V&V audit, status honesty (`SIM_PASS (HIL PENDING)`), pipeline hardening, docs overhaul, and clutter cleanup on Rev 2.
    - Publish a GitHub/Git Release on each tag with exported deliverables (schematic PDF, BOM, Gerbers, WCCA/derating reports, HIL protocol, and Report 04 recommendations/ECO register) attached as release assets.
    - Only create a maintenance branch (`git checkout -b release/v1 v1.0.0`) if an older deployed board requires patches after `main` has moved on to Rev 2.
 3. **Parallel Hardware ECOs (`eco/*` Branches):**

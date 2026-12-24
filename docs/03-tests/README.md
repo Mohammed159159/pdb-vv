@@ -1,11 +1,12 @@
----
-dg-publish: true
----
 # Larry PDB — Master KiCad-ngspice Verification Test Plan
 
-This document is the single source of truth for SPICE-based safety verification of `PDB_MERGED` (KiCad 9.0.9, Rev A, 8 sheets). Methodology follows the **NASA/Aerospace WCCA structure (`TOR-2013-00297`)** for partitioning, dual-method verification, sensitivity, and Extreme Value Analysis (EVA), paired with **tailored industrial/IPC-9592B derating limits** (in place of spaceflight ECSS-Q-ST-30-11C tables) so locally sourced COTS parts are evaluated against realistic robotics margins.
+This document is the single source of truth for SPICE-based safety verification of `PDB_MERGED` (**Rev 2 / `v2.1.0`, `KiCad >= 9.0` [`9.0.9` ERC], 7 active sheets + root, 273 parts**). Methodology follows the **NASA/Aerospace WCCA structure (`TOR-2013-00297`)** for partitioning, dual-method verification, sensitivity, and Extreme Value Analysis (EVA), paired with **tailored industrial/IPC-9592B derating limits** (in place of spaceflight ECSS-Q-ST-30-11C tables) so locally sourced COTS parts are evaluated against realistic robotics margins.
 
-> **Detailed Test Specifications & Traceability:** [Unit Tests](unit.md) · [Integration Tests](integration.md) · [System Tests](system.md) · [Standards Tailoring](../standards.md) · [Architecture Breakdown](../01-architecture/breakdown.md) · [Requirements](../02-requirements/README.md)
+> [!TIP]
+> **Physical Intuition — What does a "good" test plan buy you?**
+> Without explicit pass/fail limits and fault scenarios written *before* running SPICE, it's dangerously easy to stare at a pretty plot and convince yourself "looks fine." Writing every fault (`FLT-01`–`FLT-09`) and acceptance number up front keeps us honest — even when the simulator flags a `FAIL` like `IRF4905` or `C301/C308`!
+
+> **Detailed Test Specifications & Traceability:** [Onboarding](../ONBOARDING.md) · [Unit Tests](unit.md) · [Integration Tests](integration.md) · [System Tests](system.md) · [Standards Tailoring](../standards.md) · [Architecture Breakdown](../01-architecture/breakdown.md) · [Requirements](../02-requirements/README.md)
 
 ## Verification Method & Derating Baseline
 
@@ -13,11 +14,12 @@ This document is the single source of truth for SPICE-based safety verification 
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | **MOSFETs / BJTs**        | $V_{DS}, V_{CE} \le 80\%$ abs. max; $V_{GS} \le 75\%$ max; $T_J \le 110^\circ\text{C}$; transient within datasheet SOA                        | **S + A + T**                   |
 | **Resistors**             | Steady-state $P_D \le 50\%$ package rating; transient pulse within manufacturer pulse curve                                                   | **S + A**                       |
-| **Capacitors**            | Electrolytic $V \le 80\%$; **Tantalum $V \le 50\%$** (`C501`/`C503` on 5 V / 3.3 V rail)                                                      | **S + A + I**                   |
+| **Capacitors**            | Electrolytic $V \le 80\%$; **Tantalum $V \le 50\%$** (Rev 1 `C501`/`C503`; upgraded in Rev 2 to `50 V X7R` / `16 V Al-Elec`) | **S + A + I**                   |
+| **SCRs / Thyristors**     | $V_{\text{DRM}}, V_{\text{RRM}} \le 80\%$; $I^2t \le 65\%$; $I_{\text{TSM}} \le 65\%$; $T_J \le 110^\circ\text{C}$ | **S + A + T**                   |
 | **Diodes / Zeners / TVS** | Reverse voltage $\le 80\%$; steady $P_D \le 50\%$; surge within datasheet $P_{PP}$ vs. $t_p$ curve                                            | **S + A**                       |
 | **Fuses / PTCs**          | Extract fault $I(t)$ in SPICE; verify $I^2t$ and trip time against datasheet curves in Python (do not rely on synthetic thermal SPICE models) | **A + S**                       |
 
-_Method key: **S** = ngspice Simulation · **A** = Analytical Hand Calculation / Datasheet Curve Check · **I** = Schematic/Layout/BOM Inspection · **T** = Physical Bench Test._
+_Method key: **S** = ngspice Simulation · **A** = Analytical Hand Calculation / Datasheet Curve Check · **I** = Schematic/Layout/BOM Inspection · **T** = Physical Bench Test (`SIM_PASS (HIL PENDING)` until measured on hardware!)._
 
 ### Priority Execution Order Within Each Scope
 

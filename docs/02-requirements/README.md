@@ -1,9 +1,6 @@
----
-dg-publish: true
----
 # 02 — Requirements
 
-Traceable functional, performance/safety, and out-of-SPICE gap requirements for **Larry PDB (`PDB_MERGED`, Rev A, 8 sheets)**. Every requirement links directly to a partitioned circuit (`CIR-*`), verification test case (`TC-*`) or inspection gate, and normative standard in [Standards Tailoring](../standards.md).
+Traceable functional, performance/safety, and out-of-SPICE gap requirements for **Larry PDB (`PDB_MERGED`, Rev 2 / `v2.1.0`, 7 active sheets + root, 273 parts)**. Every requirement links directly to a partitioned circuit (`CIR-*`), verification test case (`TC-*`) or inspection gate, and normative standard in [Standards Tailoring](../standards.md). Total tracked IDs: **`49` `REQ-*`** (`23` functional + `26` safety) and **`16` `GAP-*`**.
 
 ---
 
@@ -19,7 +16,7 @@ Traceable functional, performance/safety, and out-of-SPICE gap requirements for 
 
 ## Traceability Convention & Verification Method Key
 
-Consistent IDs allow `scripts/build_reports.py` to audit `100%` requirement coverage across every `tests/**/config.yaml`:
+Consistent IDs allow `scripts/build_reports.py` and `scripts/audit_traceability.py --strict` to audit `100%` bidirectional requirement coverage across every `tests/**/config.yaml`:
 
 - **Requirement IDs:** `REQ-FUNC-<DOMAIN>-<NN>` and `REQ-SAFE-<DOMAIN>-<NN>` where `<DOMAIN>` $\in \{\texttt{UNIT}, \texttt{19V}, \texttt{SENS}, \texttt{12V}, \texttt{5V}, \texttt{3V3}, \texttt{48V}, \texttt{SYS}, \texttt{DER}\}$.
 - **Verification Methods:**

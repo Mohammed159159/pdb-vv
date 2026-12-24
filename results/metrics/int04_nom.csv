@@ -3,8 +3,9 @@ v3v3_nom_100ma_25C_V,3.2650,3.2635,0.05%,"[3.20, 3.40] (<=5% Gate)",PASS
 v_ldo_out_500ma_25C_V,3.3000,3.2990,0.03%,"[3.20, 3.40]",PASS
 v3v3_post_ptc_500ma_V,3.1250,3.1235,0.05%,"[3.20, 3.40] (F501 drop flag)",FLAG_PTC_DROP
 i_crowbar_nom_25C_uA,222.0,223.33,0.60%,< 300 uA (OFF at 3.3V),PASS
-v_crowbar_trip_V,3.668,3.6901,0.60%,"[3.55, 3.80] V (<=5% Gate)",PASS
+v_crowbar_trip_V,3.668,3.6758,0.21%,"[3.55, 3.80] V (<=5% Gate)",PASS
 p_u501_500ma_W,0.8500,0.8505,0.06%,info (needs copper tab <= 29 C/W @ 85 C),INFO
+p_u501_5v2_500ma_W,0.9500,0.9505,0.05%,"info (5.2V worst-case, needs copper pour)",INFO
 i_led501_nom_mA,1.300,1.361,4.72%,<= 5% Gate,PASS
 step_v_ldo_out_range_V,"[3.20, 3.40]","[3.2680, 3.3202]",ring=NO_RINGING (pp=0.00mV),"[3.20, 3.40], zero sust. ring",PASS
 step_v3v3_post_ptc_range_V,"[3.12, 3.40]","[3.1151, 3.3161]",—,3.20-3.40 (flags F501 @ 500 mA),FLAG_PTC_DROP

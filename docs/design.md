@@ -1,6 +1,3 @@
----
-dg-publish: true
----
 # PDB — V&V Architecture & Design
 
 ## Overall Philosophy
@@ -41,28 +38,28 @@ The definitive academic reference on how SPICE Newton-Raphson solvers handle non
 
 Read the [Analog Devices Minimal-Run WCCA Technical Article](https://www.analog.com/en/resources/technical-articles/ltspice-worst-case-circuit-analysis-with-minimal-simulations-runs.html) by Gabino Alonso and Joseph Spencer, which demonstrates how to step $2^{N}$ component tolerance corners deterministically rather than guessing with blind random runs. \[[1](https://www.mikrocontroller.net/attachment/442376/Worst-Case_Analysis.pdf)]
 
-KiCad 9 & ngspice Official Documentation & Tutorials
+KiCad (`>= 9.0`, `10.0.7` locally) & ngspice Official Documentation & Tutorials
 
 - **Core Reference Manual:** Keep the [Official ngspice User's Manual (PDF)](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf) open for writing `.control` scripts, `.meas` automated stress extraction statements, KLU matrix solver options, and Monte Carlo loops.
 - **KiCad Integration Guides:** Start with the [ngspice + KiCad Eeschema Official Tutorial](https://ngspice.sourceforge.io/ngspice-eeschema.html) by ngspice maintainer Holger Vogt, alongside the [KiCad Official SPICE Overview](https://www.kicad.org/discover/spice/).
 - **Maintainer Walkthrough & Forum Examples:** Watch Holger Vogt's [KiCon Presentation on Simulating Circuits in KiCad using ngspice](https://www.youtube.com/watch?v=HaYVDTT7Aoo) and browse downloadable `.kicad_sch` testbench templates on the [KiCad Forum KiCad 8/9 ngspice Simulation Examples Thread](https://forum.kicad.info/t/simulation-examples-for-kicad8-kicad9-eeschema-ngspice/45546). \[[1](https://www.kicad.org/discover/spice/), [2](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf), [3](https://www.youtube.com/watch?v=HaYVDTT7Aoo&t=438)]
 
 ## Version Control
-I will first set up a git repo and prepare some design documents for the project.
+The project lives in a version-controlled Git repository (`pdb-vv`) using short-lived slice/ECO branches (`eco/*`) merged into `main` under SemVer hardware/V&V tags (`v1.0.0` → `v2.0.0` → `v2.1.0`).
 
 ## Design
 
 ### PDB Breakdown
-I am planning to have a circuits docs folder that details the breakdown of the PDB into testable circuits/test benches and why that breakdown was chosen. Moreover, the modeling should inject real-world parasitics and non-linearities to increase the reliability of the results.
+The [architecture breakdown](01-architecture/breakdown.md) details how **Rev 2 (`PDB_MERGED`, 273 unique non-power RefDes parts across 7 active sheets + root)** is partitioned into testable subcircuits/testbenches, why each boundary was chosen, and which real-world parasitics and non-linearities are injected to maximize fidelity.
 
 ### Requirements
-Thereafter, I will have a requirements docs folder with documents that determines the requirements that each circuit should achieve. Those requirements should be divided into different categories:
+The [requirements folder](02-requirements/README.md) defines the 49 traceable `REQ-*` requirements and 16 out-of-SPICE `GAP-*` items across:
 
 - Functional requirements (basic operation and nominal conditions)
-- Performance and safety requirements (extreme conditions handling in terms of performance and safety)
+- Performance and safety requirements (extreme conditions, fault survival, and derating)
 
 ### Tests
-Next, I will prepare tests in a tests folder to make sure that the circuits satisfy the requirements. The tests will be divided into:
+The [tests specifications](03-tests/README.md) verify that the circuits satisfy every requirement across three tiers:
 
 - Unit tests to explore nominal operation, define parts tolerance database, verify datasheet values (threshold voltages, breakdown voltages, maximum current, etc.)–which should verify that each component can satisfy its own functional and performance requirements. Here, we do **Model Qualification:** verify that each nominal vendor `.subckt` reproduces key datasheet curves ($V_{\text{ref}}$, $V_{th}$, $R_{DS(\text{on})}$, clamping $V_C$), confirm KiCad `Sim.Pins` node order, and record datasheet min/max + thermal drift into a **machine-readable tolerance database** (`models/tolerances.yaml`).
 - Integration tests for each circuit/testbench for both nominal and extreme conditions–which should verify that each circuit/testbench can satisfy its own functional and performance requirements. Apply the defined tolerances at the circuit level using `.param` expressions for passives and **external tolerance wrappers** for active models (e.g., a series voltage source `V_vref_err` on the `TL431` REF pin to inject $\pm 1\%$ or $\pm 2\%$ tolerance, or a series resistor for $R_{DS(\text{on})}$ spread).
@@ -108,35 +105,38 @@ Make the reuse architecture actually work with this rule:
 
 - **`circuits/`** holds KiCad schematics of the **Device Under Test (DUT) only** (no test voltage sources, no `.control` blocks), with explicit hierarchical/global port labels (`VIN`, `VOUT`, `GNDPWR`, `GNDA`, `PWR_OK`). A small script in `scripts/` exports each `.kicad_sch` via `kicad-cli sch export netlist --format spice` and wraps it into a clean `.subckt` file.
 - **`sim/`** holds **reusable SPICE testbench templates and stimulus libraries** (e.g., `stimuli/buck_short_step.inc`, `stimuli/hotplug_harness.inc`,`engines/sensitivity.py`, `eva.py`, `monte_carlo.py`, `faults.py`).
-- **`tests/`** is the **orchestrator** mirroring `circuits/`. Each folder here contains only a tiny top-level harness `.cir` (instantiating the DUT `.subckt` + including stimuli from `sim/`) and a `config.yaml` specifying which requirements, tolerance parameters, and fault modes to execute.
+- **`tests/`** is the **orchestrator** mirroring `circuits/`. Each folder contains a Python test runner (`run.py`) and/or top-level harness `.cir` (instantiating the DUT `.subckt` + including stimuli from `sim/`) and a `config.yaml` specifying which requirements, tolerance parameters, and fault modes to execute.
 
-Project is planned to be broken down as follows:
+The active repository layout (`v2.1.0`, Rev 2) is organized as follows:
 
 ```text
 pdb-vv/
 ├── README.md                              # Project overview, quickstart CLI commands, dashboard links
-├── .spiceinit                             # Spice config
-├── pyproject.toml                         # uv config  
+├── .spiceinit                             # ngspice CLI parity (ltpsa + strict_errorhandling)
+├── pyproject.toml                         # uv / Python >= 3.12 config  
 ├── .gitignore                             # Ignore results/raw/*.raw, KiCad backups (*-backups/, *.lck)
 │
 ├── docs/
-│   ├── design.md         # This document (overall project design and philosophy)
-│   ├── standards.md      # Adopted vs. waived standards (NASA WCCA, IPC-9592B, ISO 13849-1)
-│   ├── reources/         # Includes 
+│   ├── ONBOARDING.md                      # Friendly 30-min quickstart for new mechatronics students
+│   ├── GLOSSARY.md                        # Alphabetical glossary with PDB-specific examples
+│   ├── design.md                          # This document (overall project design and philosophy)
+│   ├── standards.md                       # Adopted vs. waived standards (NASA WCCA, IPC-9592B, ISO 13849-1)
+│   ├── resources/                         # 16 local PDFs + README.md inventory + Links.md
 │   ├── 01-architecture/
-│   │   ├── breakdown.md            # Functional breakdown, why each testbench exists, parasitic assumptions
-│   │   └── diagrams/                      # Mermaid / SVG / interactive HTML visuals
-│   │   └── README.md                  # architecture overview   
+│   │   ├── breakdown.md                   # Functional breakdown (Rev 2: 273 parts), parasitics, pinouts
+│   │   ├── diagrams/                      # Mermaid diagrams: pipeline, WCCA funnel, star-ground & faults
+│   │   └── README.md                      # Architecture overview
 │   ├── 02-requirements/
-│   │   ├── functional.md              # Nominal operating specs + Verification Method (S/A/I/T) + Rationale
-│   │   ├── performance-safety.md      # Extreme/fault/derating specs + Verification Method + Rationale
-│   │   ├── gaps.md             # Section 8 Priority A/B/C gaps explicitly tracked outside SPICE scope
-│   │   └── README.md                  # requirements overview 
-│   └── 03-tests/
-│       ├── unit.md                     # Model qualification criteria & datasheet targets
-│       ├── integration.md              # Per-testbench nominal, EVA, MC, and fault-injection specs
-│       ├── system.md                   # Cross-rail & ground-domain interaction test specs
-│       └── README.md                  # All testbenches priority-listed in a categorized table, multi-domain spice verification, Scalable 3-Step WCCA Workflow, FMEA Single-Point Fault Injection Matrix, Traceable Test Case IDs & Pass/Fail Acceptance Matrix
+│   │   ├── functional.md                  # Nominal operating specs + Verification Method (S/A/I/T)
+│   │   ├── performance-safety.md          # Extreme/fault/derating specs + Verification Method
+│   │   ├── gaps.md                        # Priority A/B/C/I gaps tracked outside SPICE scope
+│   │   └── README.md                      # Requirements overview
+│   ├── 03-tests/
+│   │   ├── unit.md                        # Model qualification criteria & datasheet targets
+│   │   ├── integration.md                 # Per-testbench nominal, EVA, MC, and fault-injection specs
+│   │   ├── system.md                      # Cross-rail & ground-domain interaction test specs
+│   │   └── README.md                      # Master test plan, WCCA workflow, FMEA fault matrix
+│   └── implementation/                    # Vertical-slice logs (slice-01..06) + pipeline roadmap.md
 │
 ├── models/
 │   ├── SOURCES.md                         # Vendor URLs, download dates, SHA-256 hashes, pinout notes
@@ -144,51 +144,58 @@ pdb-vv/
 │   ├── vendor/                            # Unmodified downloaded .lib / .subckt files
 │   └── wrappers/                          # Tolerance-injectable .subckt wrappers (e.g., tl431_tol.sub)
 │
-├── circuits/                              # KiCad 9 DUT schematics ONLY (modeled once, zero test stimuli)
-│   ├── unit/
+├── circuits/                              # Reference PDB_MERGED/ + DUT schematics (no test stimuli)
+│   ├── PDB_MERGED/                        # Rev 2 master KiCad project (273 parts, 0 ERC errors/warnings)
+│   ├── unit/                              # .gitkeep placeholders (unit decks built procedurally in tests/unit/)
 │   │   ├── u01_tl431/
 │   │   ├── u02_irf4905_irf9540n/
 │   │   ├── u03_bc557_pn2222a_2n7002/
-│   │   ├── u04_tvs_zeners/                # SMCJ58A, SMBJ20A, 1.5KE15A, 1N4730A, BAT54S
+│   │   ├── u04_tvs_zeners/                # SMCJ58A, SMBJ22A/20A, 1.5KE15A, 1N4730A, MM1Z12, BAT54S
 │   │   └── u05_ams1117/
-│   ├── integration/
+│   ├── integration/                       # Isolated KiCad DUT schematics exported to sim/dut/*.sub
 │   │   ├── int01_19v_ovp/                 # Priority 1: Jetson & ProDesk OVP cut-offs
-│   │   ├── int02_adc_estop_clamps/        # Priority 2: BUS_VOLTAGE (D104), ESTOP_OK (GPIO15), dividers
+│   │   ├── int02_adc_estop_clamps/        # Priority 2: BUS_VOLTAGE, ESTOP_OK, 11x BAT54S clamps
 │   │   ├── int03_relay_drivers/           # Priority 3: 12V PN2222A+BC557 & 5V Q401 drivers
-│   │   ├── int04_3v3_ldo_crowbar/         # Priority 4: AMS1117 ESR stability + D501/F501 crowbar
-│   │   └── int05_48v_hotplug_tvs/         # Priority 5: XT90 inrush, C103/C109 LC damping, SMCJ58A
-│   └── system/
+│   │   ├── int04_3v3_ldo_crowbar/         # Priority 4: AMS1117 stability + SCR crowbar (Q501/U502)
+│   │   └── int05_48v_hotplug_tvs/         # Priority 5: XT90-S, R112/C116 damper, SMCJ58A, arm caps
+│   └── system/                            # .gitkeep placeholders (system decks compose sim/dut/*.sub in tests/)
 │       ├── sys01_star_ground_coupling/
 │       ├── sys02_brownout_sequencing/
 │       └── sys03_fault_propagation/
 │
-├── sim/                                 # Reusable, parameterized SPICE stimuli & analysis engines
-│   ├──options/                          # Two version-controlled solver presets (`default_trap.inc`, `stiff_gear.inc`)
-│   ├── dut/                             # Auto-generated .subckt files from circuits/ (export_subckts.py)
-│   ├── stimuli/                           # .inc files: buck_short.inc, slow_ramp.inc, hotplug.inc, gnd_bounce.inc
-│   ├── measurements/                      # Reusable .meas blocks (trip_point.meas, soa_power.meas, overshoot.meas)
-│   └── engines/                           # Reusable Python runners: sensitivity.py, eva.py, monte_carlo.py, faults.py
+├── sim/                                   # Reusable, parameterized SPICE stimuli & analysis engines
+│   ├── options/                           # Solver presets (default_trap.inc, stiff_gear.inc)
+│   ├── dut/                               # Auto-generated .subckt files from circuits/ (export_subckts.py)
+│   ├── stimuli/                           # .inc files: buck_short, slow_ramp, hotplug, adc_pin_esd
+│   ├── measurements/                      # Reusable .meas blocks
+│   └── engines/                           # Reusable Python runners: sensitivity, eva, monte_carlo, faults
 │
-├── tests/                                   # Orchestrator mirroring circuits/ (harness .cir + config.yaml)
+├── tests/                                 # Orchestrator mirroring circuits/ (run.py + .cir + config.yaml)
 │   ├── unit/
 │   ├── integration/
-│   └── system/
+│   ├── system/
+│   └── pipeline/                          # Automated pipeline & traceability tests (v2.1.0)
 │
 ├── scripts/                               # Automation & report generation
 │   ├── export_subckts.py                  # kicad-cli -> cleaned .subckt netlists
-│   ├── run_all.py                         # CLI runner (--scope unit|integration|system --target int01)
-│   └── build_reports.py                   # Generates metrics-driven Reports 01/02 and plots; Reports 03/04 are maintained separately
+│   ├── run_all.py                         # CLI runner (--scope unit|integration|system|all --target ...)
+│   ├── build_reports.py                   # Generates metrics-driven Reports 01/02 and plots
+│   └── audit_traceability.py              # Strict bidirectional traceability audit (v2.1.0)
 │
 └── results/
     ├── raw/                               # .gitignored ngspice .raw files (regenerated locally on demand)
     ├── metrics/                           # Git-tracked CSV summaries from .meas outputs
-    ├── plots/                             # Git-tracked SVG/PNG & interactive HTML (Plotly) waveforms
+    ├── plots/                             # Git-tracked SVG & interactive HTML (Plotly) waveforms
     └── reports/                           # Versioned PDR/CDR reports; 01/02 generated, 03/04 maintained
         ├── 01-traceability-wcca-matrix.md
         ├── 02-eee-stress-derating-audit.md
         ├── 03-hil-bench-bringup-protocol.md
-        └── 04-recommendations.md                 # Canonical ECO recommendations and closure register
+        └── 04-recommendations.md          # Canonical ECO recommendations and closure register
 ```
+
+> [!NOTE]
+> **Why do `circuits/unit/*` and `circuits/system/*` only contain `.gitkeep`?**
+> Unit curve-tracer decks (testing a single transistor/diode model) and system multi-block decks (instantiating `sim/dut/int01..int05.sub` together) are constructed procedurally by the Python `run.py` harnesses inside `tests/unit/` and `tests/system/`. Only the 5 integration DUTs require standalone KiCad schematics in `circuits/integration/` for `export_subckts.py`.
 
 **Note:** Each folder should include a README.md that acts as an overview and index for the contents of the folder
 
@@ -222,7 +229,7 @@ Writing every design doc, requirement doc, test plan, and interactive visual bef
 - **Do not fake thermal fuse/PTC SPICE models:** Extract fault current $I(t)$ and let-through $I^2t$ in `ngspice`, then evaluate clearing times against manufacturer time-current curves in Python.
 - **Lock toolchain versions & execution root:** Verify `kicad-cli >= 9.0` and `ngspice >= 42` before starting. Keep `.spiceinit` and `pyproject.toml` (`uv.lock`) at the repository root, and enforce `cwd=REPO_ROOT` inside `scripts/run_all.py` so relative `.include "sim/..."` paths and `.spiceinit` always resolve identically.
 
-### KiCad 9 & `ngspice` Engineering Rules
+### KiCad (`>= 9.0`) & `ngspice` Engineering Rules
 1. **Audit `Sim.Pins` mapping:** KiCad schematic pin numbers rarely match SPICE `.subckt` node order (standard MOSFET = `D G S`, BJT = `C B E`). Always read the `.SUBCKT` header line inside each vendor `.lib` file and verify pin assignments via `Properties → Simulation Model → Pin Assignments`.
 2. **Pin PSpice/LTspice compatibility for CLI runs (`.spiceinit`):** KiCad's GUI enables vendor compatibility automatically, but CLI `ngspice` does not. Keep `set ngbehavior=ltpsa` in the repo-root `.spiceinit` so TI, Infineon, and Littelfuse `.lib` models parse identically in GUI and Python CLI runs.
 3. **Never place a `GND` power symbol inside `circuits/` DUT schematics:** KiCad maps `GND` to SPICE global node `0`, which breaks `.subckt` isolation and shorts `GNDA` to `GNDPWR`. Use plain net labels (`GNDA`, `GNDPWR`) inside `circuits/` and tie `GNDA` to node `0` only inside `tests/**/*.cir`.
@@ -234,7 +241,7 @@ Writing every design doc, requirement doc, test plan, and interactive visual bef
    - Normalize leading slashes (`/19V_BUS`), order `.subckt` ports deterministically, and fail the build if any port required by `config.yaml` is missing.
    - Sanitize KiCad values: strip Unicode `Ω`, convert `µ` → `u`, and guard against `M` vs. `meg` (SPICE parses `M` as `1e-3`).
 7. **Always model ADC/MCU ESD clamp stubs:** Never leave analog sense nodes floating during fault sweeps—terminate them with `sim/stimuli/adc_pin_esd.inc` (clamp diodes to `3.3V`/`GNDA` + pin capacitance) so `FLT-03`, `FLT-04`, and `FLT-09` quantify both pin voltage and actual ESD injection current (catching mux crosstalk as well as silicon over-stress).
-8. **Debug in KiCad GUI/MCP, verify via CLI `ngspice` + Python:** Visually debug testbenches in KiCad 9 (`Inspect → Simulator`) until waveforms match hand calculations within $\le 5\%$, then run all WCCA/EVA/Monte Carlo sweeps and `.meas` exports reproducibly from CLI `ngspice` + Python.
+8. **Debug in KiCad GUI/MCP, verify via CLI `ngspice` + Python:** Visually debug testbenches in KiCad (`Inspect → Simulator`) until waveforms match hand calculations within $\le 5\%$, then run all WCCA/EVA/Monte Carlo sweeps and `.meas` exports reproducibly from CLI `ngspice` + Python.
 9. **Use two version-controlled solver presets (do not force `method=gear` globally):** Per Kundert, Gear integration adds artificial numerical damping that can hide real oscillations in `int01` (`FLT-02`), `int04` (`AMS1117`), and `int05` (48 V LC ringing).
    - `sim/options/default_trap.inc` *(default for all stability, LC damping, and oscillation checks)*:
 ```spice

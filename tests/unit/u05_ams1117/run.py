@@ -264,6 +264,8 @@ R_load OUT 0 33
 
     ok = (
         acc["vout_nom_min"] <= vout_nom <= acc["vout_nom_max"]
+        and 3.25 <= temp_metrics[0]["vout_nom"] <= 3.35
+        and 3.25 <= temp_metrics[85]["vout_nom"] <= 3.35
         and v_dropout <= acc["v_dropout_max"]
         and i_rev <= acc["i_reverse_max_a"]
         and abs(wrap_shift - 0.033) < 0.003

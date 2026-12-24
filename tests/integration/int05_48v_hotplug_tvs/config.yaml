@@ -1,7 +1,34 @@
 # CIR-INT05: 48V Hot-Plug, LC Damping & SMCJ58A TVS Clamping Configuration (Rev 2)
+id: CIR-INT05
 target: int05_48v_hotplug_tvs
 scope: integration
 subckt_name: INT05_48V_HOTPLUG_TVS
+test_case:
+  - TC-INT05-NOM
+  - TC-INT05-FLT
+verifies:
+  - REQ-FUNC-48V-01
+  - REQ-FUNC-48V-02
+  - REQ-SAFE-48V-01
+  - REQ-SAFE-48V-02
+  - REQ-SAFE-48V-03
+  - REQ-SAFE-DER-01
+  - REQ-SAFE-DER-03
+
+tolerances_ref:
+  file: models/tolerances.yaml
+  parts:
+    d101: SMCJ58A_D103
+    d102: SMCJ58A_D103
+    d103: SMCJ58A_D103
+    r111: R111_33K_1206
+    r112: R112_0R22_7W
+    c103: C103_470U_100V
+    c104: C104_4U7_100V
+    c116: C116_47U_100V
+    c117: C117_C121_470U_100V
+    f101: F101_F102_32A_GPV
+    f102: F101_F102_32A_GPV
 
 ports:
   - V48_BATTERY
@@ -59,7 +86,7 @@ analytical:
   f_res_250nh_hz: 5915.4
   r0_250nh_mohm: 9.292
   zeta_nom_250nh: 1.79
-  zeta_lowesr_500nh: 0.45
+  zeta_lowesr_500nh: 0.51
   p_r111_54v6: 0.08384
   i_d103_54v6_ua: 0.546
   w_l_60a_500nh_mj: 0.900

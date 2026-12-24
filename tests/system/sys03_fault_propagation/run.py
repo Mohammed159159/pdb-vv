@@ -242,7 +242,7 @@ def run() -> bool:
         w.writerows(rows)
 
     print(f"TC-SYS03-PROP: {len(rows)} scenarios saved to results/metrics/sys03_fault_prop.csv")
-    return True
+    return all(r["status"] == "PASS" for r in rows)
 
 
 if __name__ == "__main__":
